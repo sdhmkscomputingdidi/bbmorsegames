@@ -1,0 +1,1790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Format 1: Decoding Words | Morse Code Scout Games</title>
+  <meta name="description" content="Format 1 Morse code game: decode words as a group. Teacher-led scoring for Boy Scout activities.">
+<style>
+:root {
+  --bg: #f6f3ea;
+  --bg-warm: #efe8d8;
+  --card: #ffffff;
+  --ink: #223127;
+  --muted: #5f6f64;
+  --green: #2f6b4f;
+  --green-dark: #234f3a;
+  --green-soft: #e6f1ea;
+  --amber: #d89b2b;
+  --amber-soft: #fbf3df;
+  --line: #d9d9cf;
+  --danger: #b85c4a;
+  --danger-soft: #f9ece9;
+  --radius: 16px;
+  --shadow: 0 6px 20px rgba(34, 49, 39, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  margin: 0;
+  font-family: "Trebuchet MS", "Segoe UI", "Noto Sans", sans-serif;
+  color: var(--ink);
+  background:
+    radial-gradient(1200px 500px at 10% -10%, #e3efe6 0%, transparent 70%),
+    linear-gradient(180deg, var(--bg) 0%, #fbf9f4 100%);
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+a {
+  color: inherit;
+}
+
+.container {
+  width: min(100% - 32px, 980px);
+  margin: 0 auto;
+}
+
+/* Header */
+.site-header {
+  padding: 20px 0 10px;
+}
+
+.header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+
+.brand-mark {
+  width: 46px;
+  height: 46px;
+  background: var(--green);
+  color: #fff;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+  font-weight: 700;
+  box-shadow: 0 4px 10px rgba(47, 107, 79, 0.25);
+  flex-shrink: 0;
+}
+
+.brand-mark span {
+  line-height: 1;
+}
+
+.brand-name {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 2px;
+  letter-spacing: 0.2px;
+}
+
+.brand-title {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--green-dark);
+  line-height: 1.2;
+}
+
+.header-note {
+  font-size: 13px;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.7);
+  padding: 8px 12px;
+  border-radius: 999px;
+  border: 1px solid #e6e6dd;
+}
+
+/* Hero */
+.hero {
+  padding: 28px 0 18px;
+}
+
+.hero-card {
+  background: linear-gradient(135deg, #2f6b4f 0%, #3f7f61 60%, #5a8f6a 100%);
+  color: #fff;
+  border-radius: 24px;
+  padding: 28px 24px;
+  box-shadow: 0 10px 30px rgba(47, 107, 79, 0.22);
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-card::after {
+  content: ". . .  - - -  . . .";
+  position: absolute;
+  right: 20px;
+  bottom: 16px;
+  font-size: 20px;
+  color: rgba(255, 255, 255, 0.18);
+  letter-spacing: 4px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.eyebrow {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  background: rgba(255, 255, 255, 0.16);
+  padding: 6px 10px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+.hero h1 {
+  margin: 0 0 10px;
+  font-size: clamp(28px, 6vw, 42px);
+  line-height: 1.15;
+  letter-spacing: -0.5px;
+}
+
+.hero p {
+  margin: 0;
+  font-size: 16px;
+  color: rgba(255, 255, 255, 0.92);
+  max-width: 680px;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+.meta-pill {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  padding: 8px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  color: #f4f8f5;
+}
+
+.meta-pill strong {
+  color: #fff;
+}
+
+/* Section */
+.section {
+  padding: 18px 0 10px;
+}
+
+.section-head {
+  margin-bottom: 16px;
+}
+
+.section-head h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  color: var(--green-dark);
+}
+
+.section-head p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+/* Format cards */
+.format-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.format-card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 190px;
+}
+
+.format-card.is-ready {
+  border-color: #c9ddcf;
+}
+
+.format-card.is-pending {
+  opacity: 0.88;
+}
+
+.card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.format-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  color: var(--green);
+}
+
+.format-number {
+  width: 28px;
+  height: 28px;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.status-badge {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 5px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.status-ready {
+  background: #e7f3ec;
+  color: #256248;
+}
+
+.status-pending {
+  background: #f3efe6;
+  color: #7a6a4a;
+}
+
+.format-card h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #1f2f26;
+}
+
+.format-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.card-footer {
+  margin-top: auto;
+  padding-top: 4px;
+}
+
+/* Buttons */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 18px;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  font-size: 15px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  text-decoration: none;
+  transition: transform 0.06s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  min-height: 48px;
+}
+
+.btn:hover {
+  transform: translateY(-1px);
+}
+
+.btn:active {
+  transform: translateY(0);
+}
+
+.btn:focus-visible {
+  outline: 3px solid rgba(47, 107, 79, 0.25);
+  outline-offset: 2px;
+}
+
+.btn-primary {
+  background: var(--green);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(47, 107, 79, 0.18);
+}
+
+.btn-primary:hover {
+  background: var(--green-dark);
+}
+
+.btn-correct {
+  background: #2f7a57;
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(47, 122, 87, 0.18);
+}
+
+.btn-correct:hover {
+  background: #266447;
+}
+
+.btn-pass {
+  background: #fffaf0;
+  color: #7a5a1a;
+  border-color: #ecd9a8;
+}
+
+.btn-pass:hover {
+  background: #fbf1d9;
+}
+
+.btn-secondary {
+  background: #fff;
+  color: var(--green-dark);
+  border-color: #cfe0d5;
+}
+
+.btn-secondary:hover {
+  background: #f5faf7;
+}
+
+.btn[disabled] {
+  opacity: 0.55;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: none;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+/* Game page */
+.page-top {
+  padding: 10px 0 6px;
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--green);
+  text-decoration: none;
+  font-weight: 700;
+  font-size: 14px;
+  padding: 8px 0;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.game-header {
+  padding: 10px 0 18px;
+}
+
+.game-header .eyebrow {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border-color: #d5e7dc;
+}
+
+.game-header h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 5.5vw, 38px);
+  color: var(--green-dark);
+  line-height: 1.2;
+}
+
+.game-header p {
+  margin: 0;
+  color: var(--muted);
+  max-width: 720px;
+}
+
+.instruction-box {
+  margin-top: 16px;
+  background: var(--amber-soft);
+  border: 1px solid #f0dfad;
+  color: #5f4a16;
+  padding: 14px 16px;
+  border-radius: 12px;
+  font-size: 14px;
+}
+
+.instruction-box strong {
+  color: #4a3910;
+}
+
+.game-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 18px;
+  padding-bottom: 28px;
+  align-items: start;
+}
+
+.panel {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: var(--shadow);
+}
+
+.game-panel {
+  padding: 22px;
+}
+
+.panel-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.panel-head h2 {
+  margin: 0;
+  font-size: 20px;
+  color: #22352a;
+}
+
+.progress-pill {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  padding: 8px 12px;
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.word-display {
+  background: linear-gradient(180deg, #fbfdfb 0%, #f2f8f4 100%);
+  border: 1px solid #d7e7dc;
+  border-radius: 18px;
+  padding: 24px 18px;
+  text-align: center;
+  margin-bottom: 18px;
+}
+
+.word-label {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.the-word {
+  font-size: clamp(36px, 9vw, 56px);
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #1f3f30;
+  margin: 0;
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+.morse-label {
+  margin-top: 20px;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  color: #355a48;
+  margin-bottom: 10px;
+}
+
+.morse-code {
+  font-family: "Courier New", Courier, monospace;
+  font-size: clamp(30px, 7vw, 48px);
+  font-weight: 700;
+  color: #1f4a37;
+  line-height: 1.6;
+  word-break: break-word;
+  min-height: 1.6em;
+  letter-spacing: 2px;
+  padding: 10px 6px;
+}
+
+.morse-code .morse-letter {
+  display: inline-block;
+  padding: 6px 10px;
+  margin: 4px 2px;
+  background: #eef6f1;
+  border: 1px solid #cfe0d6;
+  border-radius: 10px;
+  box-shadow: 0 1px 2px rgba(34, 49, 39, 0.06);
+}
+
+.morse-code .morse-sep {
+  display: inline-block;
+  width: 16px;
+}
+
+.morse-hint {
+  margin-top: 14px;
+  font-size: 13px;
+  color: #6a7a70;
+}
+
+.teacher-actions {
+  margin-top: 8px;
+}
+
+.teacher-actions-label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--muted);
+  margin-bottom: 10px;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.action-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.action-note {
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 1.2em;
+}
+
+.action-note.success {
+  color: #2a6a4d;
+}
+
+.action-note.warn {
+  color: #8a6330;
+}
+
+/* Side panel */
+.side-panel {
+  padding: 20px;
+}
+
+.side-panel h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #22352a;
+}
+
+.side-panel .sub {
+  margin: 0 0 16px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.word-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.word-list li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #e6e8e2;
+  background: #fafaf7;
+  font-size: 15px;
+}
+
+.word-list .word-index {
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  background: #efefea;
+  color: #6a756f;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+.word-list .word-text {
+  font-weight: 700;
+  color: #516158;
+  letter-spacing: 0.5px;
+  flex: 1;
+  min-width: 0;
+  word-break: break-word;
+}
+
+.word-list .word-status {
+  margin-left: auto;
+  font-size: 12px;
+  color: #8a948f;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.word-list li.is-correct {
+  background: #eff8f3;
+  border-color: #cfe5d8;
+}
+
+.word-list li.is-correct .word-index {
+  background: #dcefe5;
+  color: #2f6f52;
+}
+
+.word-list li.is-correct .word-text {
+  color: #245740;
+}
+
+.word-list li.is-correct .word-status {
+  color: #2f7a57;
+  font-weight: 700;
+}
+
+.word-list li.is-passed {
+  background: #fcf8ef;
+  border-color: #efe2bf;
+}
+
+.word-list li.is-passed .word-index {
+  background: #f6ecd2;
+  color: #8a6a28;
+}
+
+.word-list li.is-passed .word-text {
+  color: #6d5a2f;
+}
+
+.word-list li.is-passed .word-status {
+  color: #9a772f;
+  font-weight: 700;
+}
+
+.word-list li.is-current {
+  border-color: #b9d5c6;
+  background: #f4faf7;
+  box-shadow: inset 3px 0 0 var(--green);
+}
+
+.word-list li.is-current .word-status {
+  color: var(--green);
+  font-weight: 700;
+}
+
+.word-list li.is-hidden-word .word-text {
+  color: #8a948f;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+.empty-note {
+  padding: 14px;
+  border-radius: 10px;
+  background: #f8f8f5;
+  color: var(--muted);
+  font-size: 14px;
+  border: 1px dashed #dcdcD2;
+}
+
+.score-box {
+  margin-top: 16px;
+  padding: 14px 16px;
+  background: #f6faf7;
+  border: 1px solid #d8e8de;
+  border-radius: 12px;
+}
+
+.score-box .score-label {
+  font-size: 12px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 700;
+  margin-bottom: 4px;
+}
+
+.score-box .score-value {
+  font-size: 24px;
+  font-weight: 800;
+  color: var(--green-dark);
+}
+
+.score-box .score-value span {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.reset-row {
+  margin-top: 16px;
+}
+
+/* Complete state */
+.complete-banner {
+  display: none;
+  margin-top: 16px;
+  padding: 16px;
+  background: #eef8f2;
+  border: 1px solid #cfe5d8;
+  border-radius: 14px;
+  text-align: center;
+}
+
+.complete-banner.show {
+  display: block;
+}
+
+.complete-banner h3 {
+  margin: 0 0 6px;
+  color: #245a40;
+  font-size: 20px;
+}
+
+.complete-banner p {
+  margin: 0;
+  color: #4f6f5f;
+  font-size: 14px;
+}
+
+/* Reference table */
+.reference-panel {
+  padding: 20px;
+  margin-bottom: 28px;
+}
+
+.reference-panel h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #22352a;
+}
+
+.reference-panel p {
+  margin: 0 0 14px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.morse-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+  gap: 8px;
+}
+
+.ref-item {
+  background: #f8faf8;
+  border: 1px solid #e3e8e4;
+  border-radius: 10px;
+  padding: 8px 6px;
+  text-align: center;
+}
+
+.ref-letter {
+  display: block;
+  font-weight: 800;
+  color: var(--green-dark);
+  font-size: 16px;
+}
+
+.ref-code {
+  display: block;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 14px;
+  color: #556a5f;
+  margin-top: 2px;
+}
+
+/* Footer */
+.site-footer {
+  padding: 20px 0 32px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.footer-inner {
+  border-top: 1px solid #dddcd2;
+  padding-top: 16px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.footer-inner p {
+  margin: 0;
+}
+
+/* Utility */
+.sr-only {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(1px, 1px, 1px, 1px);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Camera / OCR (Format 2) */
+.camera-panel {
+  margin-top: 18px;
+  padding: 18px;
+  background: #fbfdfa;
+  border: 1px solid #d8e7de;
+  border-radius: 16px;
+}
+
+.camera-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.camera-title {
+  margin: 0 0 4px;
+  font-size: 18px;
+  color: #22352a;
+}
+
+.camera-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.camera-status {
+  font-size: 12px;
+  font-weight: 700;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #f3f3ef;
+  color: #666f69;
+  border: 1px solid #e2e2da;
+  white-space: nowrap;
+}
+
+.camera-status.is-on {
+  background: #e8f5ee;
+  color: #256248;
+  border-color: #cfe3d7;
+}
+
+.camera-status.is-busy {
+  background: #fbf3df;
+  color: #7a5a1a;
+  border-color: #ecdcae;
+}
+
+.camera-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.camera-box {
+  background: #fff;
+  border: 1px solid #dfe8e2;
+  border-radius: 14px;
+  padding: 12px;
+}
+
+.camera-box-label {
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.video-wrap,
+.capture-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background: #1f2a24;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #d3ddd7;
+}
+
+.video-wrap video,
+.capture-wrap canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+}
+
+.capture-wrap canvas {
+  background: #f7f8f6;
+  object-fit: contain;
+}
+
+.video-placeholder,
+.capture-placeholder {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px;
+  color: #dbe6df;
+  font-size: 14px;
+  background: linear-gradient(180deg, #34453d 0%, #24332c 100%);
+}
+
+.capture-placeholder {
+  color: #7a8781;
+  background: linear-gradient(180deg, #f7f9f7 0%, #eef3ef 100%);
+}
+
+.video-placeholder.hidden,
+.capture-placeholder.hidden {
+  display: none;
+}
+
+.camera-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+
+.camera-actions .btn {
+  padding: 10px 14px;
+  min-height: 42px;
+  font-size: 14px;
+}
+
+.ocr-result {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid #e1e9e4;
+}
+
+.ocr-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #34483d;
+  margin-bottom: 8px;
+}
+
+.ocr-input {
+  width: 100%;
+  border: 1px solid #cfdad3;
+  border-radius: 12px;
+  padding: 12px 14px;
+  font-family: "Courier New", Courier, monospace;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.5;
+  color: #1f3f30;
+  background: #fff;
+  resize: vertical;
+  min-height: 84px;
+}
+
+.ocr-input:focus {
+  outline: 3px solid rgba(47, 107, 79, 0.15);
+  border-color: #7fae95;
+}
+
+.ocr-meta {
+  margin-top: 8px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.ocr-actions {
+  margin-top: 12px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ocr-note {
+  margin: 12px 0 0;
+  font-size: 12px;
+  color: #6a7a70;
+}
+
+.camera-note {
+  margin: 14px 0 0;
+  font-size: 12px;
+  color: #6a7a70;
+  padding: 10px 12px;
+  background: #f6f8f5;
+  border-radius: 10px;
+  border: 1px solid #e7ebe6;
+}
+
+.check-result {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.check-result.ok {
+  background: #edf8f2;
+  color: #246245;
+  border: 1px solid #cfe5d8;
+}
+
+.check-result.bad {
+  background: #fbf1ef;
+  color: #8a3f33;
+  border: 1px solid #f0d6d1;
+}
+
+.check-result.info {
+  background: #fbf7ea;
+  color: #6f5720;
+  border: 1px solid #efe2b8;
+}
+
+.expected-reveal {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f7faf8;
+  border: 1px solid #dbe8e1;
+  font-size: 13px;
+  color: #4f665a;
+}
+
+.expected-reveal code {
+  font-size: 16px;
+  font-weight: 700;
+  color: #234b38;
+}
+
+/* Responsive */
+
+@media (max-width: 800px) {
+  .game-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .camera-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 640px) {
+  .format-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .hero-card {
+    padding: 22px 18px;
+  }
+
+  .hero-card::after {
+    display: none;
+  }
+
+  .game-panel {
+    padding: 18px;
+  }
+
+  .side-panel {
+    padding: 18px;
+  }
+
+  .action-row {
+    grid-template-columns: 1fr;
+  }
+
+  .header-note {
+    width: 100%;
+    text-align: center;
+  }
+
+  .brand-title {
+    font-size: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .container {
+    width: min(100% - 24px, 980px);
+  }
+
+  .word-display {
+    padding: 20px 14px;
+  }
+
+  .morse-code {
+    font-size: clamp(26px, 8vw, 40px);
+    letter-spacing: 1px;
+  }
+
+  .morse-code .morse-letter {
+    padding: 5px 8px;
+    margin: 3px 1px;
+  }
+
+  .morse-code .morse-sep {
+    width: 8px;
+  }
+
+  .ocr-input {
+    font-size: 18px;
+  }
+
+  .camera-actions .btn {
+    width: 100%;
+  }
+}
+
+@media print {
+  body {
+    background: #fff;
+  }
+  .hero-card {
+    box-shadow: none;
+  }
+  .btn, .action-row, .reset-row {
+    display: none !important;
+  }
+}
+
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-row">
+      <a class="brand" href="index.html" aria-label="Back to Morse Code Scout Games home">
+        <div class="brand-mark" aria-hidden="true"><span>&#9873;</span></div>
+        <div>
+          <div class="brand-title">Morse Code Scout Games</div>
+          <span class="brand-name">Activity hub for teachers &amp; troop leaders</span>
+        </div>
+      </a>
+      <div class="header-note">Format 1 &bull; Decoding Words</div>
+    </div>
+  </header>
+
+  <main>
+    <div class="container page-top">
+      <a class="back-link" href="index.html">&larr; Back to all formats</a>
+    </div>
+
+    <section class="game-header">
+      <div class="container">
+        <p class="eyebrow">Format 1 &bull; Basic</p>
+        <h1>Decoding Words</h1>
+        <p>
+          Show the word and its Morse code to the two signalers. They send the signal to their group from a distance.
+          When the group decodes it correctly, mark it as correct.
+        </p>
+        <div class="instruction-box">
+          <strong>How to play (10 students per group):</strong>
+          Pick <strong>2 signalers</strong> and <strong>8 decoders</strong>. The signalers use the Morse code shown below to communicate the word.
+          The teacher listens to the group's answer and clicks <strong>Correct</strong> or <strong>Pass</strong>.
+        </div>
+      </div>
+    </section>
+
+    <div class="container game-layout">
+      <!-- Main game panel -->
+      <section class="panel game-panel" aria-labelledby="game-panel-title">
+        <div class="panel-head">
+          <h2 id="game-panel-title">Current word</h2>
+          <div class="progress-pill" id="progressPill">Word 0 of 0</div>
+        </div>
+
+        <div class="word-display" aria-live="polite">
+          <div class="word-label">Word to signal</div>
+          <p class="the-word" id="wordDisplay">Loading...</p>
+
+          <div class="morse-label">Morse code</div>
+          <div class="morse-code" id="morseDisplay" aria-label="Morse code for the current word"></div>
+          <p class="morse-hint" id="morseHint">Each letter is separated by a space. Use this as the teacher/signalers reference.</p>
+        </div>
+
+        <div class="teacher-actions">
+          <div class="teacher-actions-label">Teacher check</div>
+          <div class="action-row">
+            <button type="button" class="btn btn-correct" id="btnCorrect">
+              <span aria-hidden="true">&#10003;</span> Correct
+            </button>
+            <button type="button" class="btn btn-pass" id="btnPass">
+              Pass &rarr;
+            </button>
+          </div>
+          <p class="action-note" id="actionNote" aria-live="polite"></p>
+        </div>
+
+        <div class="complete-banner" id="completeBanner">
+          <h3>All words decoded!</h3>
+          <p id="completeText">Great job, scouts. You can restart to play again with a new random order.</p>
+        </div>
+      </section>
+
+      <!-- Side panel: word status list -->
+      <aside class="panel side-panel" aria-labelledby="status-title">
+        <h2 id="status-title">Word progress</h2>
+        <p class="sub">Only decoded (correct) words are shown here. Other words stay hidden so signalers can't peek ahead.</p>
+
+        <ul class="word-list" id="wordList" aria-label="Word status list">
+          <!-- Filled by JavaScript -->
+        </ul>
+
+        <div class="score-box">
+          <div class="score-label">Correctly decoded</div>
+          <div class="score-value"><span id="scoreCount">0</span> <span>/ <span id="scoreTotal">0</span> words</span></div>
+        </div>
+
+        <div class="reset-row">
+          <button type="button" class="btn btn-secondary btn-block" id="btnRestart">Restart &amp; Shuffle</button>
+        </div>
+      </aside>
+    </div>
+
+    <div class="container">
+      <section class="panel reference-panel" aria-labelledby="ref-title">
+        <h2 id="ref-title">Morse code reference</h2>
+        <p>A quick reference for teachers and students. Letters are shown with their Morse code symbols.</p>
+        <div class="morse-ref" id="morseReference" aria-label="Morse code alphabet reference">
+          <!-- Filled by JavaScript -->
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p><strong>Format 1: Decoding Words</strong> &middot; Morse Code Scout Games</p>
+      <p>Word list source: <code>data/words.md</code></p>
+    </div>
+  </footer>
+
+  <script>
+/**
+ * Format 1: Decoding Words
+ * - Loads words from data/words.md (one word per line, supports "- WORD" list format)
+ * - Shows words one by one in randomized order
+ * - Teacher marks Correct or Pass
+ * - Correct words are recorded in the progress list
+ * - Correct/Pass only advance to words that are not yet decoded
+ */
+
+(function () {
+  'use strict';
+
+  // ---------------------------
+  // Morse code map
+  // ---------------------------
+  const MORSE = {
+    A: '.-',
+    B: '-...',
+    C: '-.-.',
+    D: '-..',
+    E: '.',
+    F: '..-.',
+    G: '--.',
+    H: '....',
+    I: '..',
+    J: '.---',
+    K: '-.-',
+    L: '.-..',
+    M: '--',
+    N: '-.',
+    O: '---',
+    P: '.--.',
+    Q: '--.-',
+    R: '.-.',
+    S: '...',
+    T: '-',
+    U: '..-',
+    V: '...-',
+    W: '.--',
+    X: '-..-',
+    Y: '-.--',
+    Z: '--..',
+    0: '-----',
+    1: '.----',
+    2: '..---',
+    3: '...--',
+    4: '....-',
+    5: '.....',
+    6: '-....',
+    7: '--...',
+    8: '---..',
+    9: '----.'
+  };
+
+  // Fallback words (used if words.md cannot be fetched, e.g. file:// mode)
+  const FALLBACK_WORDS = ['SCOUT', 'CAMPING', 'SIGNAL', 'ROPE', 'WHISTLE'];
+
+  // ---------------------------
+  // State
+  // ---------------------------
+  /** @type {{ word: string, status: 'pending'|'passed'|'correct' }[]} */
+  let items = [];
+  let currentIndex = -1; // index in items
+
+  // ---------------------------
+  // DOM
+  // ---------------------------
+  const wordDisplay = document.getElementById('wordDisplay');
+  const morseDisplay = document.getElementById('morseDisplay');
+  const morseHint = document.getElementById('morseHint');
+  const progressPill = document.getElementById('progressPill');
+  const wordListEl = document.getElementById('wordList');
+  const scoreCountEl = document.getElementById('scoreCount');
+  const scoreTotalEl = document.getElementById('scoreTotal');
+  const actionNote = document.getElementById('actionNote');
+  const completeBanner = document.getElementById('completeBanner');
+  const completeText = document.getElementById('completeText');
+  const btnCorrect = document.getElementById('btnCorrect');
+  const btnPass = document.getElementById('btnPass');
+  const btnRestart = document.getElementById('btnRestart');
+  const morseReference = document.getElementById('morseReference');
+
+  // ---------------------------
+  // Utilities
+  // ---------------------------
+  function shuffle(array) {
+    const arr = array.slice();
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = arr[i];
+      arr[i] = arr[j];
+      arr[j] = tmp;
+    }
+    return arr;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function normalizeWord(raw) {
+    return raw
+      .trim()
+      .toUpperCase()
+      .replace(/[^A-Z0-9\s-]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function parseWordsMarkdown(text) {
+    const lines = text.split(/\r?\n/);
+    const words = [];
+
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i].trim();
+      if (!line) continue;
+      // Skip markdown headings and HTML comments
+      if (line.indexOf('#') === 0) continue;
+      if (line.indexOf('<!--') === 0) continue;
+
+      // Support list formats: "- WORD", "* WORD", "1. WORD"
+      line = line.replace(/^[-*]\s+/, '');
+      line = line.replace(/^\d+\.\s+/, '');
+      line = line.trim();
+      if (!line) continue;
+      // Skip comment-only lines
+      if (line.indexOf('<!--') === 0) continue;
+
+      const cleaned = normalizeWord(line);
+      if (cleaned) {
+        words.push(cleaned);
+      }
+    }
+
+    return words;
+  }
+
+  function wordToMorse(word) {
+    const letters = word.split('');
+    const parts = [];
+
+    for (let i = 0; i < letters.length; i++) {
+      const ch = letters[i];
+      if (ch === ' ') {
+        parts.push({ type: 'gap' });
+      } else if (MORSE[ch]) {
+        parts.push({ type: 'letter', char: ch, code: MORSE[ch] });
+      } else {
+        // Unknown char: show as ?
+        parts.push({ type: 'letter', char: ch, code: '?' });
+      }
+    }
+
+    return parts;
+  }
+
+  function renderMorseHtml(word) {
+    const parts = wordToMorse(word);
+    let html = '';
+
+    for (let i = 0; i < parts.length; i++) {
+      const p = parts[i];
+      if (p.type === 'gap') {
+        html += '<span class="morse-sep" aria-hidden="true">&nbsp;/&nbsp;</span>';
+      } else {
+        if (html && parts[i - 1] && parts[i - 1].type !== 'gap') {
+          html += '<span class="morse-sep" aria-hidden="true"> </span>';
+        }
+        html += '<span class="morse-letter" title="' + escapeHtml(p.char) + '">' + escapeHtml(p.code) + '</span>';
+      }
+    }
+
+    return html;
+  }
+
+  function getCorrectCount() {
+    let count = 0;
+    for (let i = 0; i < items.length; i++) {
+      if (items[i].status === 'correct') count++;
+    }
+    return count;
+  }
+
+  function getRemainingCount() {
+    return items.length - getCorrectCount();
+  }
+
+  function findNextNotCorrect(fromIndex, direction) {
+    // direction: 1 for forward, -1 for backward
+    if (items.length === 0) return -1;
+    const total = items.length;
+    let idx = fromIndex;
+
+    for (let step = 0; step < total; step++) {
+      idx = (idx + direction + total) % total;
+      if (items[idx].status !== 'correct') {
+        return idx;
+      }
+    }
+    return -1;
+  }
+
+  function getCurrentItem() {
+    if (currentIndex < 0 || currentIndex >= items.length) return null;
+    return items[currentIndex];
+  }
+
+  function setNote(message, type) {
+    actionNote.textContent = message || '';
+    actionNote.className = 'action-note' + (type ? ' ' + type : '');
+  }
+
+  // ---------------------------
+  // Rendering
+  // ---------------------------
+  function renderReference() {
+    const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+    let html = '';
+    for (let i = 0; i < letters.length; i++) {
+      const ch = letters[i];
+      html += '<div class="ref-item">' +
+        '<span class="ref-letter">' + ch + '</span>' +
+        '<span class="ref-code">' + escapeHtml(MORSE[ch]) + '</span>' +
+      '</div>';
+    }
+    morseReference.innerHTML = html;
+  }
+
+  function renderList() {
+    let html = '';
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const isCurrent = (i === currentIndex && item.status !== 'correct');
+      let statusText = 'Pending';
+      let statusClass = '';
+      let displayWord = 'Hidden word';
+
+      if (item.status === 'correct') {
+        statusText = 'Decoded';
+        statusClass = 'is-correct';
+        displayWord = item.word; // Only decoded words are revealed
+      } else if (isCurrent) {
+        statusText = 'Current';
+        statusClass = 'is-current is-hidden-word';
+        displayWord = 'Hidden (current)';
+      } else if (item.status === 'passed') {
+        statusText = 'Passed';
+        statusClass = 'is-passed is-hidden-word';
+        displayWord = 'Hidden (passed)';
+      } else {
+        statusClass = 'is-hidden-word';
+        displayWord = 'Hidden word';
+      }
+
+      const icon = item.status === 'correct'
+        ? '<span aria-hidden="true">&#10003;</span>'
+        : (i + 1);
+
+      html += '<li class="' + statusClass + '">' +
+        '<span class="word-index">' + icon + '</span>' +
+        '<span class="word-text">' + escapeHtml(displayWord) + '</span>' +
+        '<span class="word-status">' + statusText + '</span>' +
+      '</li>';
+    }
+    wordListEl.innerHTML = html;
+  }
+
+  function render() {
+    const total = items.length;
+    const correct = getCorrectCount();
+    const remaining = getRemainingCount();
+    const current = getCurrentItem();
+    const done = remaining === 0 && total > 0;
+
+    // Score
+    scoreCountEl.textContent = String(correct);
+    scoreTotalEl.textContent = String(total);
+
+    // Progress pill
+    if (total === 0) {
+      progressPill.textContent = 'No words loaded';
+    } else if (done) {
+      progressPill.textContent = 'Completed: ' + correct + ' of ' + total;
+    } else {
+      // Show position among remaining by counting non-correct up to current
+      let position = 0;
+      let remainingTotal = 0;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].status !== 'correct') {
+          remainingTotal++;
+          if (i === currentIndex) {
+            position = remainingTotal;
+          }
+        }
+      }
+      progressPill.textContent = 'Word ' + position + ' of ' + remainingTotal + ' remaining';
+    }
+
+    // Main display
+    if (total === 0) {
+      wordDisplay.textContent = 'No words found';
+      morseDisplay.innerHTML = '<span class="morse-letter">Add words to data/words.md</span>';
+      morseHint.textContent = 'The word list is empty. Add one word per line in data/words.md.';
+      btnCorrect.disabled = true;
+      btnPass.disabled = true;
+      completeBanner.classList.remove('show');
+    } else if (done) {
+      wordDisplay.textContent = 'DONE!';
+      morseDisplay.innerHTML = '<span class="morse-letter">-.. --- -. .</span>';
+      morseHint.textContent = 'All words have been decoded correctly.';
+      btnCorrect.disabled = true;
+      btnPass.disabled = true;
+      completeBanner.classList.add('show');
+      completeText.textContent = 'Great job, scouts! Your group decoded ' + correct + ' out of ' + total + ' words. Press "Restart & Shuffle" to play again.';
+    } else if (current) {
+      wordDisplay.textContent = current.word;
+      morseDisplay.innerHTML = renderMorseHtml(current.word);
+      morseHint.textContent = 'Signal this Morse code to your group. Each letter is separated by a space.';
+      btnCorrect.disabled = false;
+      btnPass.disabled = false;
+      completeBanner.classList.remove('show');
+    }
+
+    renderList();
+  }
+
+  // ---------------------------
+  // Actions
+  // ---------------------------
+  function markCorrect() {
+    const current = getCurrentItem();
+    if (!current || current.status === 'correct') return;
+
+    current.status = 'correct';
+    const decodedWord = current.word;
+    const correctCount = getCorrectCount();
+    const remaining = getRemainingCount();
+
+    if (remaining === 0) {
+      currentIndex = -1; // no more
+      setNote('"' + decodedWord + '" marked as correct. All words are done!', 'success');
+    } else {
+      // Move to next not-correct word
+      const next = findNextNotCorrect(currentIndex, 1);
+      currentIndex = next;
+      setNote('"' + decodedWord + '" marked as correct. ' + remaining + ' word' + (remaining === 1 ? '' : 's') + ' left.', 'success');
+    }
+
+    render();
+  }
+
+  function passWord() {
+    const current = getCurrentItem();
+    if (!current || current.status === 'correct') return;
+
+    // Mark as passed (keeps it in the "not yet decoded" pool)
+    if (current.status === 'pending') {
+      current.status = 'passed';
+    }
+
+    const remaining = getRemainingCount();
+    if (remaining <= 1) {
+      // Only this word remains (not correct). Can't move to another.
+      setNote('Only this word is left. Decode it, then mark it Correct.', 'warn');
+      render();
+      return;
+    }
+
+    const next = findNextNotCorrect(currentIndex, 1);
+    if (next === -1 || next === currentIndex) {
+      setNote('No other words to skip to.', 'warn');
+      render();
+      return;
+    }
+
+    currentIndex = next;
+    setNote('Passed. Showing the next hidden word.', 'warn');
+    render();
+  }
+
+  function restartGame(sourceWords) {
+    const shuffled = shuffle(sourceWords);
+    items = shuffled.map(function (w) {
+      return { word: w, status: 'pending' };
+    });
+    currentIndex = items.length > 0 ? 0 : -1;
+    setNote('Game restarted. Words are shuffled.', '');
+    render();
+  }
+
+  // ---------------------------
+  // Load words
+  // ---------------------------
+  async function loadWords() {
+    // Try to fetch words.md from the data folder
+    try {
+      const response = await fetch('data/words.md', { cache: 'no-store' });
+      if (!response.ok) {
+        throw new Error('HTTP ' + response.status);
+      }
+      const text = await response.text();
+      const parsed = parseWordsMarkdown(text);
+      if (parsed.length > 0) {
+        return parsed;
+      }
+      console.warn('words.md was loaded but no words were found. Using fallback list.');
+      return FALLBACK_WORDS.slice();
+    } catch (err) {
+      console.warn('Could not load data/words.md, using fallback words.', err);
+      return FALLBACK_WORDS.slice();
+    }
+  }
+
+  // ---------------------------
+  // Init
+  // ---------------------------
+  async function init() {
+    renderReference();
+
+    // Wire up buttons
+    btnCorrect.addEventListener('click', markCorrect);
+    btnPass.addEventListener('click', passWord);
+
+    let sourceWords = await loadWords();
+
+    btnRestart.addEventListener('click', function () {
+      restartGame(sourceWords);
+      // Also try to reload words in case the teacher edited the file (works when served over http)
+      reloadWordsFromFile().then(function (fresh) {
+        if (fresh && fresh.length > 0) {
+          sourceWords = fresh;
+          // Don't auto-restart again; just update source for next restart.
+          // But since user just clicked restart, apply fresh list now:
+          restartGame(sourceWords);
+        }
+      }).catch(function () {
+        // ignore, we already restarted with existing words
+      });
+    });
+
+    // Initial start
+    restartGame(sourceWords);
+    setNote('Ready. Show the Morse code to the 2 signalers and start the game.', '');
+  }
+
+  async function reloadWordsFromFile() {
+    try {
+      const response = await fetch('data/words.md', { cache: 'no-store' });
+      if (!response.ok) return null;
+      const text = await response.text();
+      const parsed = parseWordsMarkdown(text);
+      return parsed.length > 0 ? parsed : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+  </script>
+</body>
+</html>
