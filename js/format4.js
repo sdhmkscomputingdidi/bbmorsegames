@@ -1,0 +1,372 @@
+(function () {
+  'use strict';
+
+  const MORSE = {
+    A: '.-',    B: '-...',  C: '-.-.',  D: '-..',   E: '.',
+    F: '..-.',  G: '--.',   H: '....',  I: '..',    J: '.---',
+    K: '-.-',   L: '.-..',  M: '--',    N: '-.',    O: '---',
+    P: '.--.',  Q: '--.-',  R: '.-.',   S: '...',   T: '-',
+    U: '..-',   V: '...-',  W: '.--',   X: '-..-',  Y: '-.--',
+    Z: '--..'
+  };
+  const FALLBACK = ['CAMP','FIRE','ROPE','TENT','FLAG'];
+
+  let items = [];
+  let currentIndex = -1;
+  let signalRunId = 0;
+  let isPlaying = false;
+
+  const wordDisplay = document.getElementById('wordDisplay');
+  const morseDisplay = document.getElementById('morseDisplay');
+  const progressPill = document.getElementById('progressPill');
+  const wordListEl = document.getElementById('wordList');
+  const scoreCountEl = document.getElementById('scoreCount');
+  const scoreTotalEl = document.getElementById('scoreTotal');
+  const actionNote = document.getElementById('actionNote');
+  const completeBanner = document.getElementById('completeBanner');
+  const completeText = document.getElementById('completeText');
+  const btnCorrect = document.getElementById('btnCorrect');
+  const btnPass = document.getElementById('btnPass');
+  const btnRestart = document.getElementById('btnRestart');
+  const btnToggleAnswer = document.getElementById('btnToggleAnswer');
+  const answerWrap = document.getElementById('answerWrap');
+
+  const signalShape = document.getElementById('signalShape');
+  const signalPos = document.getElementById('signalPos');
+  const signalStatus = document.getElementById('signalStatus');
+  const signalSubstatus = document.getElementById('signalSubstatus');
+  const btnPlay = document.getElementById('btnPlay');
+  const btnStop = document.getElementById('btnStop');
+  const btnReplay = document.getElementById('btnReplay');
+  const btnShapeCircle = document.getElementById('btnShapeCircle');
+  const btnShapeSquare = document.getElementById('btnShapeSquare');
+  const speedSelect = document.getElementById('speedSelect');
+
+  function shuffle(arr) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function escapeHtml(str) {
+    return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+  }
+  function normalizeWord(raw) {
+    return raw.trim().toUpperCase().replace(/[^A-Z]/g, '');
+  }
+  function parseWords(text) {
+    const out = [];
+    const lines = text.split(/\r?\n/);
+    for (let i = 0; i < lines.length; i++) {
+      let line = lines[i].trim();
+      if (!line || line.indexOf('#') === 0 || line.indexOf('<!--') === 0) continue;
+      line = line.replace(/^[-*]\s+/, '').replace(/^\d+\.\s+/, '').trim();
+      const w = normalizeWord(line);
+      if (w.length === 4) out.push(w);
+    }
+    return out;
+  }
+  function getCurrentItem() {
+    if (currentIndex < 0 || currentIndex >= items.length) return null;
+    return items[currentIndex];
+  }
+  function getCorrectCount() { return items.filter(x => x.status === 'correct').length; }
+  function getRemainingCount() { return items.length - getCorrectCount(); }
+  function findNextNotCorrect(fromIndex, direction) {
+    if (items.length === 0) return -1;
+    const total = items.length;
+    let idx = fromIndex;
+    for (let step = 0; step < total; step++) {
+      idx = (idx + direction + total) % total;
+      if (items[idx].status !== 'correct') return idx;
+    }
+    return -1;
+  }
+  function setNote(msg, type) {
+    actionNote.textContent = msg || '';
+    actionNote.className = 'action-note' + (type ? ' ' + type : '');
+  }
+
+  function wordToMorseHtml(word) {
+    let html = '';
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      const code = MORSE[ch] || '?';
+      if (i > 0) html += '<span class="morse-sep" aria-hidden="true"> </span>';
+      html += '<span class="morse-letter" title="' + escapeHtml(ch) + '">' + escapeHtml(code) + '</span>';
+    }
+    return html;
+  }
+
+  function speeds() {
+    const v = speedSelect.value;
+    if (v === 'slow') return { dot: 700, dash: 1600, symbolGap: 450, letterGap: 1200 };
+    if (v === 'fast') return { dot: 250, dash: 700, symbolGap: 180, letterGap: 550 };
+    return { dot: 400, dash: 1000, symbolGap: 280, letterGap: 800 };
+  }
+
+  function sleep(ms, runId) {
+    return new Promise(resolve => {
+      setTimeout(function(){ resolve(runId === signalRunId); }, ms);
+    });
+  }
+
+  function setSignalVisual(state) {
+    signalShape.classList.remove('is-dot','is-dash','is-off');
+    if (state === 'dot') signalShape.classList.add('is-dot');
+    else if (state === 'dash') signalShape.classList.add('is-dash');
+    else signalShape.classList.add('is-off');
+  }
+
+  function stopSignal(message) {
+    signalRunId++;
+    isPlaying = false;
+    setSignalVisual('off');
+    signalPos.textContent = '';
+    btnPlay.disabled = false;
+    btnStop.disabled = true;
+    if (message) {
+      signalStatus.textContent = message;
+      signalSubstatus.textContent = 'Press Play Signal to show the word again.';
+    } else {
+      signalStatus.textContent = 'Signal stopped';
+      signalSubstatus.textContent = 'Press Play Signal to show the word again.';
+    }
+  }
+
+  async function playSignal() {
+    const current = getCurrentItem();
+    if (!current || isPlaying) return;
+    const runId = ++signalRunId;
+    isPlaying = true;
+    btnPlay.disabled = true;
+    btnStop.disabled = false;
+    setNote('', '');
+
+    const word = current.word;
+    const sp = speeds();
+
+    signalStatus.textContent = 'Signaling: ' + word;
+    signalSubstatus.textContent = 'Watch the color flashes (Yellow = dot, Blue = dash).';
+
+    // small lead-in
+    setSignalVisual('off');
+    signalPos.textContent = '';
+    let ok = await sleep(600, runId);
+    if (!ok) return;
+
+    for (let i = 0; i < word.length; i++) {
+      const ch = word[i];
+      const code = MORSE[ch] || '';
+      signalPos.textContent = String(i + 1);
+      signalSubstatus.textContent = 'Letter ' + (i + 1) + ' of ' + word.length + ' (' + ch + ')';
+      for (let j = 0; j < code.length; j++) {
+        if (runId !== signalRunId) return;
+        const sym = code[j];
+        if (sym === '.') {
+          setSignalVisual('dot');
+          signalStatus.textContent = 'DOT (Yellow)';
+          ok = await sleep(sp.dot, runId);
+        } else {
+          setSignalVisual('dash');
+          signalStatus.textContent = 'DASH (Blue)';
+          ok = await sleep(sp.dash, runId);
+        }
+        if (!ok) return;
+        setSignalVisual('off');
+        if (j < code.length - 1) {
+          ok = await sleep(sp.symbolGap, runId);
+          if (!ok) return;
+        }
+      }
+      if (i < word.length - 1) {
+        signalStatus.textContent = 'Next letter...';
+        ok = await sleep(sp.letterGap, runId);
+        if (!ok) return;
+      }
+    }
+
+    if (runId !== signalRunId) return;
+    setSignalVisual('off');
+    signalPos.textContent = '';
+    isPlaying = false;
+    btnPlay.disabled = false;
+    btnStop.disabled = true;
+    signalStatus.textContent = 'Signal complete';
+    signalSubstatus.textContent = 'Replay if needed, then mark Correct or Pass.';
+  }
+
+  function hideAnswer() {
+    answerWrap.style.display = 'none';
+    btnToggleAnswer.textContent = 'Show Word & Morse Hint';
+  }
+  function toggleAnswer() {
+    const hidden = answerWrap.style.display === 'none';
+    answerWrap.style.display = hidden ? 'block' : 'none';
+    btnToggleAnswer.textContent = hidden ? 'Hide Word & Morse Hint' : 'Show Word & Morse Hint';
+  }
+
+  function renderList() {
+    let html = '';
+    for (let i = 0; i < items.length; i++) {
+      const item = items[i];
+      const isCurrent = (i === currentIndex && item.status !== 'correct');
+      let statusText = 'Pending';
+      let statusClass = '';
+      let displayWord = 'Hidden word';
+      if (item.status === 'correct') { statusText = 'Decoded'; statusClass = 'is-correct'; displayWord = item.word; }
+      else if (isCurrent) { statusText = 'Current'; statusClass = 'is-current is-hidden-word'; displayWord = 'Hidden (current)'; }
+      else if (item.status === 'passed') { statusText = 'Passed'; statusClass = 'is-passed is-hidden-word'; displayWord = 'Hidden (passed)'; }
+      else { statusClass = 'is-hidden-word'; displayWord = 'Hidden word'; }
+      const icon = item.status === 'correct' ? '<span aria-hidden="true">&#10003;</span>' : (i + 1);
+      html += '<li class="' + statusClass + '"><span class="word-index">' + icon + '</span><span class="word-text">' + escapeHtml(displayWord) + '</span><span class="word-status">' + statusText + '</span></li>';
+    }
+    wordListEl.innerHTML = html;
+  }
+
+  function render() {
+    const total = items.length;
+    const correct = getCorrectCount();
+    const remaining = getRemainingCount();
+    const current = getCurrentItem();
+    const done = remaining === 0 && total > 0;
+
+    scoreCountEl.textContent = String(correct);
+    scoreTotalEl.textContent = String(total);
+
+    if (total === 0) progressPill.textContent = 'No words loaded';
+    else if (done) progressPill.textContent = 'Completed: ' + correct + ' of ' + total;
+    else {
+      let pos = 0, remTotal = 0;
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].status !== 'correct') { remTotal++; if (i === currentIndex) pos = remTotal; }
+      }
+      progressPill.textContent = 'Word ' + pos + ' of ' + remTotal + ' remaining';
+    }
+
+    if (total === 0) {
+      wordDisplay.textContent = 'No words found';
+      morseDisplay.innerHTML = '<span class="morse-letter">Add 4-letter words to data/format4.md</span>';
+      btnCorrect.disabled = true; btnPass.disabled = true;
+      completeBanner.classList.remove('show');
+    } else if (done) {
+      wordDisplay.textContent = 'DONE!';
+      morseDisplay.innerHTML = '<span class="morse-letter">-.. --- -. .</span>';
+      btnCorrect.disabled = true; btnPass.disabled = true;
+      btnPlay.disabled = true; btnReplay.disabled = true;
+      completeBanner.classList.add('show');
+      completeText.textContent = 'Great job, scouts! Your group decoded ' + correct + ' out of ' + total + ' words. Press "Restart & Shuffle" to play again.';
+      stopSignal('All words completed');
+    } else if (current) {
+      wordDisplay.textContent = current.word;
+      morseDisplay.innerHTML = wordToMorseHtml(current.word);
+      btnCorrect.disabled = false; btnPass.disabled = false;
+      btnPlay.disabled = false; btnReplay.disabled = false;
+      completeBanner.classList.remove('show');
+    }
+    renderList();
+  }
+
+  function markCorrect() {
+    const current = getCurrentItem();
+    if (!current || current.status === 'correct') return;
+    stopSignal('Stopped for next word');
+    current.status = 'correct';
+    const word = current.word;
+    const remaining = getRemainingCount();
+    if (remaining === 0) {
+      currentIndex = -1;
+      setNote('"' + word + '" marked as correct. All words are done!', 'success');
+    } else {
+      currentIndex = findNextNotCorrect(currentIndex, 1);
+      setNote('"' + word + '" marked as correct. ' + remaining + ' word' + (remaining === 1 ? '' : 's') + ' left.', 'success');
+    }
+    hideAnswer();
+    render();
+    // update status text after render reset
+    if (getRemainingCount() > 0) { signalStatus.textContent = 'Ready for next word'; signalSubstatus.textContent = 'Press Play Signal to start.'; }
+  }
+
+  function passWord() {
+    const current = getCurrentItem();
+    if (!current || current.status === 'correct') return;
+    stopSignal('Passed');
+    if (current.status === 'pending') current.status = 'passed';
+    const remaining = getRemainingCount();
+    if (remaining <= 1) {
+      setNote('Only this word is left. Decode it, then mark it Correct.', 'warn');
+      render();
+      signalStatus.textContent = 'Ready to signal'; signalSubstatus.textContent = 'Press Play Signal to start.';
+      return;
+    }
+    const next = findNextNotCorrect(currentIndex, 1);
+    if (next === -1 || next === currentIndex) { setNote('No other words to skip to.', 'warn'); render(); return; }
+    currentIndex = next;
+    setNote('Passed. Showing the next hidden word.', 'warn');
+    hideAnswer();
+    render();
+    signalStatus.textContent = 'Ready for next word';
+    signalSubstatus.textContent = 'Press Play Signal to start.';
+  }
+
+  function restartGame(sourceWords) {
+    stopSignal('Restarted');
+    items = shuffle(sourceWords).map(w => ({ word: w, status: 'pending' }));
+    currentIndex = items.length > 0 ? 0 : -1;
+    setNote('Game restarted. Words are shuffled.', '');
+    hideAnswer();
+    render();
+    signalStatus.textContent = 'Ready to signal';
+    signalSubstatus.textContent = 'Press Play Signal to start.';
+  }
+
+  async function loadWords() {
+    try {
+      const res = await fetch('data/format4.md', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const text = await res.text();
+      const parsed = parseWords(text);
+      if (parsed.length > 0) return parsed;
+      return FALLBACK.slice();
+    } catch (e) {
+      console.warn('Could not load data/format4.md, using fallback.', e);
+      return FALLBACK.slice();
+    }
+  }
+  async function reloadWordsFromFile() {
+    try {
+      const res = await fetch('data/format4.md', { cache: 'no-store' });
+      if (!res.ok) return null;
+      const text = await res.text();
+      const parsed = parseWords(text);
+      return parsed.length > 0 ? parsed : null;
+    } catch (e) { return null; }
+  }
+
+  async function init() {
+    btnToggleAnswer.addEventListener('click', toggleAnswer);
+    btnPlay.addEventListener('click', playSignal);
+    btnReplay.addEventListener('click', function(){ stopSignal('Replaying...'); setTimeout(playSignal, 120); });
+    btnStop.addEventListener('click', function(){ stopSignal('Signal stopped'); });
+    btnCorrect.addEventListener('click', markCorrect);
+    btnPass.addEventListener('click', passWord);
+    btnShapeCircle.addEventListener('click', function(){ signalShape.classList.add('circle'); signalShape.style.borderRadius='50%'; });
+    btnShapeSquare.addEventListener('click', function(){ signalShape.classList.remove('circle'); signalShape.style.borderRadius='28px'; });
+
+    let sourceWords = await loadWords();
+    btnRestart.addEventListener('click', function(){
+      restartGame(sourceWords);
+      reloadWordsFromFile().then(function(fresh){ if (fresh && fresh.length) { sourceWords = fresh; restartGame(sourceWords); } }).catch(function(){});
+    });
+
+    restartGame(sourceWords);
+    setNote('Ready. Press Play Signal to flash the 2-color Morse code for the group.', '');
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+
+  
