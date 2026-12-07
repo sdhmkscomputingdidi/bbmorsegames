@@ -1,9 +1,55 @@
 # Format 1 Word List
 
 <!-- One word per line. Edit this list to change the game words. -->
+<!-- Tip: For 10 groups with different 5-word sets, keep at least 50 words here. -->
 
 - SCOUT
 - CAMPING
 - SIGNAL
 - ROPE
 - WHISTLE
+- TENT
+- FIRE
+- KNOT
+- MAP
+- COMPASS
+- HIKE
+- TRAIL
+- BADGE
+- UNIFORM
+- PATROL
+- RESCUE
+- FIRSTAID
+- BACKPACK
+- LANTERN
+- FOREST
+- RIVER
+- BRIDGE
+- CLIMB
+- COOK
+- WATER
+- SHELTER
+- FLAG
+- HONOR
+- DUTY
+- TEAM
+- LEADER
+- FRIEND
+- HELPFUL
+- BRAVE
+- READY
+- SAFETY
+- NATURE
+- TRACK
+- SUMMIT
+- CAMPFIRE
+- OUTDOOR
+- ADVENTURE
+- PROMISE
+- LOYAL
+- KIND
+- CLEAN
+- COURAGE
+- EFFORT
+- SKILL
+- GUIDE
