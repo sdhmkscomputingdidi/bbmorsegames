@@ -1331,6 +1331,45 @@ a {
   display: inline-flex;
   gap: 8px;
 }
+.signal-stage {
+  position: relative;
+}
+.btn-fullscreen {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 8px 10px;
+  font-size: 12px;
+  min-height: 36px;
+  border-radius: 8px;
+  z-index: 5;
+}
+.signal-stage:fullscreen,
+.signal-stage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 24px 16px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: #17221d;
+}
+.signal-stage:fullscreen .signal-shape-wrap,
+.signal-stage:-webkit-full-screen .signal-shape-wrap {
+  min-height: min(70vh, 72vw);
+}
+.signal-stage:fullscreen .signal-shape,
+.signal-stage:-webkit-full-screen .signal-shape {
+  width: min(70vh, 72vw);
+  height: min(70vh, 72vw);
+}
+.signal-stage:fullscreen .signal-pos,
+.signal-stage:-webkit-full-screen .signal-pos {
+  font-size: clamp(120px, 22vw, 260px);
+}
 @media (max-width: 640px) {
   .signal-shape-wrap { min-height: 240px; }
   .signal-shape { width: min(70vw, 250px); height: min(70vw, 250px); }
@@ -1391,7 +1430,8 @@ a {
           <p class="morse-hint" id="wordHintText" style="margin-top:12px;">Word and Morse hint are hidden. Click the button to show them for the teacher/signaler.</p>
         </div>
 
-        <div class="signal-stage">
+        <div class="signal-stage" id="signalStage">
+          <button type="button" class="btn btn-secondary btn-fullscreen" id="btnFullscreen" aria-pressed="false" title="Toggle fullscreen signal">Fullscreen</button>
           <div class="signal-shape-wrap">
             <div id="signalShape" class="signal-shape circle is-off" aria-label="Morse signal light" role="img">
               <span id="signalPos" class="signal-pos"></span>
@@ -1523,6 +1563,8 @@ a {
   const btnShapeSquare = document.getElementById('btnShapeSquare');
   const speedSelect = document.getElementById('speedSelect');
   const loopSelect = document.getElementById('loopSelect');
+  const signalStage = document.getElementById('signalStage');
+  const btnFullscreen = document.getElementById('btnFullscreen');
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -1844,6 +1886,33 @@ a {
     } catch (e) { return null; }
   }
 
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  async function toggleFullscreen() {
+    try {
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      const el = signalStage;
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (el.webkitEnterFullscreen) el.webkitEnterFullscreen(); // iOS fallback (rare on div)
+    } catch (e) {
+      console.warn('Fullscreen failed:', e);
+    }
+  }
+
+  function syncFullscreenButton() {
+    const active = getFullscreenElement() === signalStage;
+    btnFullscreen.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
   async function init() {
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnPlay.addEventListener('click', playSignal);
@@ -1853,6 +1922,9 @@ a {
     btnPass.addEventListener('click', passWord);
     btnShapeCircle.addEventListener('click', function(){ signalShape.classList.add('circle'); signalShape.style.borderRadius='50%'; });
     btnShapeSquare.addEventListener('click', function(){ signalShape.classList.remove('circle'); signalShape.style.borderRadius='28px'; });
+    btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     let sourceWords = await loadWords();
     btnRestart.addEventListener('click', function(){
