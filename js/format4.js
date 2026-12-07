@@ -42,6 +42,8 @@
   const btnShapeSquare = document.getElementById('btnShapeSquare');
   const speedSelect = document.getElementById('speedSelect');
   const loopSelect = document.getElementById('loopSelect');
+  const signalStage = document.getElementById('signalStage');
+  const btnFullscreen = document.getElementById('btnFullscreen');
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -363,6 +365,33 @@
     } catch (e) { return null; }
   }
 
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  async function toggleFullscreen() {
+    try {
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      const el = signalStage;
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+      else if (el.webkitEnterFullscreen) el.webkitEnterFullscreen(); // iOS fallback (rare on div)
+    } catch (e) {
+      console.warn('Fullscreen failed:', e);
+    }
+  }
+
+  function syncFullscreenButton() {
+    const active = getFullscreenElement() === signalStage;
+    btnFullscreen.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
   async function init() {
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnPlay.addEventListener('click', playSignal);
@@ -372,6 +401,9 @@
     btnPass.addEventListener('click', passWord);
     btnShapeCircle.addEventListener('click', function(){ signalShape.classList.add('circle'); signalShape.style.borderRadius='50%'; });
     btnShapeSquare.addEventListener('click', function(){ signalShape.classList.remove('circle'); signalShape.style.borderRadius='28px'; });
+    btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     let sourceWords = await loadWords();
     btnRestart.addEventListener('click', function(){
