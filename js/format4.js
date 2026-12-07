@@ -41,6 +41,7 @@
   const btnShapeCircle = document.getElementById('btnShapeCircle');
   const btnShapeSquare = document.getElementById('btnShapeSquare');
   const speedSelect = document.getElementById('speedSelect');
+  const loopSelect = document.getElementById('loopSelect');
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -147,44 +148,61 @@
 
     const word = current.word;
     const sp = speeds();
+    const loops = Math.max(1, Math.min(5, parseInt(loopSelect.value, 10) || 1));
 
-    signalStatus.textContent = 'Signaling: ' + word;
+    signalStatus.textContent = 'Signaling...';
     signalSubstatus.textContent = 'Watch the color flashes (Yellow = dot, Blue = dash).';
 
-    // small lead-in
-    setSignalVisual('off');
-    signalPos.textContent = '';
-    let ok = await sleep(600, runId);
-    if (!ok) return;
+    for (let loop = 1; loop <= loops; loop++) {
+      if (runId !== signalRunId) return;
+      if (loops > 1) {
+        signalSubstatus.textContent = 'Loop ' + loop + ' of ' + loops + ' — Watch the color flashes (Yellow = dot, Blue = dash).';
+      }
 
-    for (let i = 0; i < word.length; i++) {
-      const ch = word[i];
-      const code = MORSE[ch] || '';
-      signalPos.textContent = String(i + 1);
-      signalSubstatus.textContent = 'Letter ' + (i + 1) + ' of ' + word.length + ' (' + ch + ')';
-      for (let j = 0; j < code.length; j++) {
-        if (runId !== signalRunId) return;
-        const sym = code[j];
-        if (sym === '.') {
-          setSignalVisual('dot');
-          signalStatus.textContent = 'DOT (Yellow)';
-          ok = await sleep(sp.dot, runId);
-        } else {
-          setSignalVisual('dash');
-          signalStatus.textContent = 'DASH (Blue)';
-          ok = await sleep(sp.dash, runId);
+      // small lead-in
+      setSignalVisual('off');
+      signalPos.textContent = '';
+      let ok = await sleep(600, runId);
+      if (!ok) return;
+
+      for (let i = 0; i < word.length; i++) {
+        const ch = word[i];
+        const code = MORSE[ch] || '';
+        signalPos.textContent = String(i + 1);
+        signalSubstatus.textContent = (loops > 1 ? ('Loop ' + loop + '/' + loops + ' • ') : '') + 'Letter ' + (i + 1) + ' of ' + word.length;
+        for (let j = 0; j < code.length; j++) {
+          if (runId !== signalRunId) return;
+          const sym = code[j];
+          if (sym === '.') {
+            setSignalVisual('dot');
+            signalStatus.textContent = 'DOT (Yellow)';
+            ok = await sleep(sp.dot, runId);
+          } else {
+            setSignalVisual('dash');
+            signalStatus.textContent = 'DASH (Blue)';
+            ok = await sleep(sp.dash, runId);
+          }
+          if (!ok) return;
+          setSignalVisual('off');
+          if (j < code.length - 1) {
+            ok = await sleep(sp.symbolGap, runId);
+            if (!ok) return;
+          }
         }
-        if (!ok) return;
-        setSignalVisual('off');
-        if (j < code.length - 1) {
-          ok = await sleep(sp.symbolGap, runId);
+        if (i < word.length - 1) {
+          signalStatus.textContent = 'Next letter...';
+          ok = await sleep(sp.letterGap, runId);
           if (!ok) return;
         }
       }
-      if (i < word.length - 1) {
-        signalStatus.textContent = 'Next letter...';
-        ok = await sleep(sp.letterGap, runId);
-        if (!ok) return;
+
+      if (loop < loops) {
+        signalStatus.textContent = 'Loop complete';
+        signalSubstatus.textContent = 'Preparing next loop (' + (loop + 1) + ' of ' + loops + ')...';
+        signalPos.textContent = '';
+        setSignalVisual('off');
+        const ok2 = await sleep(1200, runId);
+        if (!ok2) return;
       }
     }
 
@@ -194,7 +212,7 @@
     isPlaying = false;
     btnPlay.disabled = false;
     btnStop.disabled = true;
-    signalStatus.textContent = 'Signal complete';
+    signalStatus.textContent = loops > 1 ? ('Signal complete (' + loops + ' loops)') : 'Signal complete';
     signalSubstatus.textContent = 'Replay if needed, then mark Correct or Pass.';
   }
 

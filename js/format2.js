@@ -64,7 +64,10 @@
   const btnStopCamera = document.getElementById('btnStopCamera');
   const btnRunOcr = document.getElementById('btnRunOcr');
   const btnClearCapture = document.getElementById('btnClearCapture');
+  const btnLoadSample = document.getElementById('btnLoadSample');
   const ocrText = document.getElementById('ocrText');
+  const decodedAlpha = document.getElementById('decodedAlpha');
+  const decodedAlphaNote = document.getElementById('decodedAlphaNote');
   const ocrStatus = document.getElementById('ocrStatus');
   const ocrConfidence = document.getElementById('ocrConfidence');
   const btnCheckAnswer = document.getElementById('btnCheckAnswer');
@@ -467,9 +470,119 @@
     btnRunOcr.disabled = true;
     btnClearCapture.disabled = true;
     ocrConfidence.textContent = '';
+    ocrText.value = '';
+    updateDecodedAlphabet();
     if (!keepCamera) {
       // nothing
     }
+  }
+
+  function preprocessCanvasForOcr(sourceCanvas) {
+    // Create a working canvas
+    const srcW = sourceCanvas.width;
+    const srcH = sourceCanvas.height;
+    const maxW = 1600;
+    const scale = srcW > maxW ? (maxW / srcW) : 1;
+    const w = Math.round(srcW * scale);
+    const h = Math.round(srcH * scale);
+
+    const work = document.createElement('canvas');
+    work.width = w;
+    work.height = h;
+    const wctx = work.getContext('2d');
+    wctx.drawImage(sourceCanvas, 0, 0, w, h);
+
+    const img = wctx.getImageData(0, 0, w, h);
+    const d = img.data;
+    // grayscale + collect histogram
+    const gray = new Uint8ClampedArray(w * h);
+    const hist = new Array(256).fill(0);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      gray[p] = g;
+      hist[g]++;
+    }
+
+    // Otsu threshold
+    let sum = 0;
+    for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0;
+    let wB = 0;
+    let wF = 0;
+    let varMax = 0;
+    let threshold = 140;
+    const total = w * h;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t];
+      if (wB === 0) continue;
+      wF = total - wB;
+      if (wF === 0) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB;
+      const mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > varMax) { varMax = between; threshold = t; }
+    }
+    // bias slightly to keep thin pen strokes
+    threshold = Math.min(220, threshold + 10);
+
+    // binarize (dark ink -> black on white)
+    const bin = document.createElement('canvas');
+    bin.width = w;
+    bin.height = h;
+    const bctx = bin.getContext('2d');
+    const out = bctx.createImageData(w, h);
+    const od = out.data;
+    for (let p = 0, i = 0; p < gray.length; p++, i += 4) {
+      const v = gray[p] > threshold ? 255 : 0;
+      od[i] = od[i + 1] = od[i + 2] = v;
+      od[i + 3] = 255;
+    }
+    bctx.putImageData(out, 0, 0);
+
+    // Crop to content (black pixels) with padding
+    let minX = w, minY = h, maxX = -1, maxY = -1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const v = od[(y * w + x) * 4];
+        if (v === 0) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX === -1) {
+      // no dark pixels found, return binarized as-is
+      return bin;
+    }
+
+    const pad = Math.round(Math.max(20, Math.min(w, h) * 0.05));
+    minX = Math.max(0, minX - pad);
+    minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad);
+    maxY = Math.min(h - 1, maxY + pad);
+    const cw = maxX - minX + 1;
+    const ch = maxY - minY + 1;
+
+    // Scale up for OCR (Tesseract likes larger text)
+    const targetH = 220;
+    const scaleUp = Math.max(1, targetH / ch);
+    const ow = Math.round(cw * scaleUp);
+    const oh = Math.round(ch * scaleUp);
+
+    const finalC = document.createElement('canvas');
+    finalC.width = ow + 40;
+    finalC.height = oh + 40;
+    const fctx = finalC.getContext('2d');
+    fctx.fillStyle = '#FFFFFF';
+    fctx.fillRect(0, 0, finalC.width, finalC.height);
+    fctx.imageSmoothingEnabled = false;
+    fctx.drawImage(bin, minX, minY, cw, ch, 20, 20, ow, oh);
+
+    return finalC;
   }
 
   function capturePhoto() {
@@ -477,7 +590,7 @@
     const video = cameraVideo;
     const w = video.videoWidth || 640;
     const h = video.videoHeight || 480;
-    const maxW = 1280;
+    const maxW = 1600;
     const scale = w > maxW ? maxW / w : 1;
     captureCanvas.width = Math.round(w * scale);
     captureCanvas.height = Math.round(h * scale);
@@ -485,83 +598,328 @@
     const ctx = captureCanvas.getContext('2d');
     ctx.drawImage(video, 0, 0, captureCanvas.width, captureCanvas.height);
 
-    // Simple preprocessing for better OCR contrast
-    try {
-      const img = ctx.getImageData(0, 0, captureCanvas.width, captureCanvas.height);
-      const d = img.data;
-      for (let i = 0; i < d.length; i += 4) {
-        const r = d[i], g = d[i + 1], b = d[i + 2];
-        // grayscale + contrast boost
-        let v = 0.299 * r + 0.587 * g + 0.114 * b;
-        v = (v - 128) * 1.35 + 128; // contrast
-        v = v < 0 ? 0 : (v > 255 ? 255 : v);
-        d[i] = d[i + 1] = d[i + 2] = v;
-      }
-      ctx.putImageData(img, 0, 0);
-    } catch (e) {
-      // ignore preprocessing errors
-    }
-
     capturePlaceholder.classList.add('hidden');
     btnRunOcr.disabled = false;
     btnClearCapture.disabled = false;
-    setCheckResult('Photo captured. Click "Run OCR" to read the handwriting, or type the Morse manually.', 'info');
+    setCheckResult('Photo captured. Decoding handwritten Morse from the photo...', 'info');
 
     // Auto-run OCR for convenience
     runOcr();
   }
 
+  async function loadImageToCanvasFromUrl(url) {
+    return new Promise(function(resolve, reject) {
+      const img = new Image();
+      img.onload = function() {
+        const maxW = 1800;
+        const scale = img.width > maxW ? maxW / img.width : 1;
+        captureCanvas.width = Math.round(img.width * scale);
+        captureCanvas.height = Math.round(img.height * scale);
+        const ctx = captureCanvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, captureCanvas.width, captureCanvas.height);
+        capturePlaceholder.classList.add('hidden');
+        btnRunOcr.disabled = false;
+        btnClearCapture.disabled = false;
+        resolve();
+      };
+      img.onerror = function() { reject(new Error('Image load failed')); };
+      img.src = url;
+    });
+  }
+
   // ---------------------------
-  // OCR
+  // OCR / Handwriting decode
   // ---------------------------
+  const MORSE_TO_CHAR = {};
+  Object.keys(MORSE).forEach(function(k){ MORSE_TO_CHAR[MORSE[k]] = k; });
+
+  function morseToAlphabet(morseText) {
+    const cleaned = normalizeForCompare(morseText || ocrText.value || '');
+    if (!cleaned) return '';
+    return cleaned.split(' ').map(function(token) {
+      if (token === '/') return ' ';
+      return MORSE_TO_CHAR[token] || '?';
+    }).join('').replace(/\s+/g,' ').trim();
+  }
+
+  function updateDecodedAlphabet() {
+    const text = morseToAlphabet(ocrText.value);
+    if (!text) {
+      decodedAlpha.textContent = '—';
+      decodedAlphaNote.textContent = 'Updates automatically after photo decode. You can also edit Morse above.';
+      return;
+    }
+    decodedAlpha.textContent = text;
+    const hasUnknown = text.indexOf('?') !== -1;
+    decodedAlphaNote.textContent = hasUnknown
+      ? 'Some Morse tokens were not recognized (shown as ?). Edit the Morse above to fix.'
+      : 'Auto-decoded from Morse. Compare with the target word above.';
+  }
+
+  function normalizeOcrMorseText(text) {
+    let s = String(text || '');
+    s = s.replace(/\r/g, '\n');
+    s = s.replace(/[·•∙●*]/g, '.');
+    s = s.replace(/[–—−_~]/g, '-');
+    s = s.replace(/[|lI]/g, ' '); // sometimes noise
+    s = s.replace(/[""'`]/g, '');
+    s = s.replace(/[^.\-\/\s\n]/g, ' ');
+    s = s.replace(/\n+/g, ' / ');
+    s = s.replace(/\s*\/\s*/g, ' / ');
+    s = s.replace(/\s+/g, ' ').trim();
+    s = s.replace(/( \/ )+/g, ' / ').trim();
+    return s;
+  }
+
+  function decodeMorseFromCanvas(sourceCanvas) {
+    // Heuristic decoder for handwritten dots/dashes (works well for clear pen marks like data/sample.jpg)
+    const srcW = sourceCanvas.width;
+    const srcH = sourceCanvas.height;
+    const maxW = 1400;
+    const scale = srcW > maxW ? (maxW / srcW) : 1;
+    const w = Math.round(srcW * scale);
+    const h = Math.round(srcH * scale);
+    const work = document.createElement('canvas');
+    work.width = w; work.height = h;
+    const ctx = work.getContext('2d');
+    ctx.drawImage(sourceCanvas, 0, 0, w, h);
+    const img = ctx.getImageData(0, 0, w, h);
+    const d = img.data;
+
+    const gray = new Uint8ClampedArray(w * h);
+    const hist = new Array(256).fill(0);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      gray[p] = g; hist[g]++;
+    }
+    // Otsu
+    let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+    let sumB = 0, wB = 0, wF = 0, varMax = 0, threshold = 140;
+    const total = w * h;
+    for (let t = 0; t < 256; t++) {
+      wB += hist[t]; if (!wB) continue; wF = total - wB; if (!wF) break;
+      sumB += t * hist[t];
+      const mB = sumB / wB, mF = (sum - sumB) / wF;
+      const between = wB * wF * (mB - mF) * (mB - mF);
+      if (between > varMax) { varMax = between; threshold = t; }
+    }
+    threshold = Math.min(235, threshold + 8);
+
+    // binary: 1 = ink
+    const bin = new Uint8Array(w * h);
+    for (let p = 0; p < gray.length; p++) bin[p] = gray[p] < threshold ? 1 : 0;
+
+    // connected components
+    const labels = new Int32Array(w * h).fill(-1);
+    const comps = [];
+    const stack = [];
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const idx = y * w + x;
+        if (bin[idx] !== 1 || labels[idx] !== -1) continue;
+        const id = comps.length;
+        let minX=x, maxX=x, minY=y, maxY=y, area=0;
+        stack.length = 0; stack.push(idx); labels[idx] = id;
+        while (stack.length) {
+          const cur = stack.pop();
+          const cy = (cur / w) | 0;
+          const cx = cur % w;
+          area++;
+          if (cx < minX) minX = cx; if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy; if (cy > maxY) maxY = cy;
+          // 4-neighborhood
+          const n1 = cy > 0 ? cur - w : -1;
+          const n2 = cy + 1 < h ? cur + w : -1;
+          const n3 = cx > 0 ? cur - 1 : -1;
+          const n4 = cx + 1 < w ? cur + 1 : -1;
+          if (n1 >= 0 && labels[n1] === -1 && bin[n1] === 1) { labels[n1] = id; stack.push(n1); }
+          if (n2 >= 0 && labels[n2] === -1 && bin[n2] === 1) { labels[n2] = id; stack.push(n2); }
+          if (n3 >= 0 && labels[n3] === -1 && bin[n3] === 1) { labels[n3] = id; stack.push(n3); }
+          if (n4 >= 0 && labels[n4] === -1 && bin[n4] === 1) { labels[n4] = id; stack.push(n4); }
+        }
+        comps.push({minX,maxX,minY,maxY,area,w:maxX-minX+1,h:maxY-minY+1,cx:(minX+maxX)/2,cy:(minY+maxY)/2});
+      }
+    }
+
+    // filter noise
+    let filtered = comps.filter(c => c.area >= 10 && c.w >= 2 && c.h >= 2 && !(c.w > w * 0.9 && c.h > h * 0.9));
+    if (!filtered.length) return { text: '', source: 'heuristic' };
+    const areas = filtered.map(c => c.area).sort((a,b)=>a-b);
+    const medArea = areas[Math.floor(areas.length/2)] || 10;
+    const minArea = Math.max(10, medArea * 0.12);
+    filtered = filtered.filter(c => c.area >= minArea);
+    // remove huge background blobs
+    filtered = filtered.filter(c => c.w < w * 0.5 && c.h < h * 0.5);
+    if (!filtered.length) return { text: '', source: 'heuristic' };
+
+    // cluster into rows/lines by y overlap
+    filtered.sort((a,b) => a.cy - b.cy || a.cx - b.cx);
+    const lines = [];
+    for (const c of filtered) {
+      let placed = false;
+      for (const line of lines) {
+        const overlap = Math.min(line.maxY, c.maxY) - Math.max(line.minY, c.minY);
+        const minH = Math.min(line.maxY - line.minY + 1, c.h);
+        if (overlap >= Math.max(2, minH * 0.25) || Math.abs(line.cy - c.cy) < Math.max(10, minH * 0.6)) {
+          line.items.push(c);
+          line.minY = Math.min(line.minY, c.minY);
+          line.maxY = Math.max(line.maxY, c.maxY);
+          line.cy = line.items.reduce((s,it)=>s+it.cy,0)/line.items.length;
+          placed = true; break;
+        }
+      }
+      if (!placed) lines.push({items:[c], minY:c.minY, maxY:c.maxY, cy:c.cy});
+    }
+    // merge lines that are very close (sometimes a dot sits slightly above)
+    lines.sort((a,b)=>a.cy-b.cy);
+    const merged = [];
+    for (const line of lines) {
+      const last = merged[merged.length-1];
+      if (last) {
+        const gap = line.minY - last.maxY;
+        const avgH = ((last.maxY-last.minY+1) + (line.maxY-line.minY+1))/2;
+        if (gap < avgH * 0.25) {
+          last.items = last.items.concat(line.items);
+          last.minY = Math.min(last.minY, line.minY);
+          last.maxY = Math.max(last.maxY, line.maxY);
+          last.cy = last.items.reduce((s,it)=>s+it.cy,0)/last.items.length;
+          continue;
+        }
+      }
+      merged.push(line);
+    }
+
+    // choose the dominant line (most ink area) if multiple; but also keep others in order
+    // for sample-like pages, marks may be on one main line with some noise elsewhere
+    merged.sort((a,b)=>a.cy-b.cy);
+    let chosenLines = merged.filter(line => {
+      const area = line.items.reduce((s,it)=>s+it.area,0);
+      return area > 30;
+    });
+    if (!chosenLines.length) chosenLines = merged;
+
+    // If there are multiple lines, prefer the one with the most components (likely the morse line)
+    // but keep all lines as separate words/lines
+    const lineTexts = [];
+    for (const line of chosenLines) {
+      const items = line.items.slice().sort((a,b)=>a.minX-b.minX);
+      if (!items.length) continue;
+      // estimate median height
+      const heights = items.map(it=>it.h).sort((a,b)=>a-b);
+      const medH = heights[Math.floor(heights.length/2)] || 10;
+      const widths = items.map(it=>it.w).sort((a,b)=>a-b);
+      const medW = widths[Math.floor(widths.length/2)] || 10;
+
+      // classify symbols
+      const symbols = items.map(it => {
+        const ratio = it.w / Math.max(1, it.h);
+        // A dash is usually much wider than tall; dots are roughly square/round
+        const isDash = (ratio >= 1.8 && it.w > medH * 1.2) || (it.w > medW * 1.8 && ratio > 1.3);
+        return { ch: isDash ? '-' : '.', x: it.cx, minX: it.minX, maxX: it.maxX, w: it.w };
+      });
+
+      // group by gaps into letters
+      let out = '';
+      for (let i = 0; i < symbols.length; i++) {
+        const s = symbols[i];
+        if (i > 0) {
+          const prev = symbols[i-1];
+          const gap = s.minX - prev.maxX;
+          const avgCharW = Math.max(prev.w, s.w, medH);
+          if (gap > avgCharW * 1.8) out += ' '; // letter gap
+          // else same letter
+        }
+        out += s.ch;
+      }
+      out = out.replace(/\s+/g,' ').trim();
+      if (out) lineTexts.push(out);
+    }
+
+    // Keep meaningful lines (top-to-bottom). Drop tiny noise lines.
+    let finalText = '';
+    if (lineTexts.length === 0) {
+      finalText = '';
+    } else {
+      const meaningful = lineTexts.filter(t => (t.match(/[.\-]/g) || []).length >= 1);
+      if (meaningful.length === 0) finalText = '';
+      else if (meaningful.length === 1) finalText = meaningful[0];
+      else {
+        // If one line is clearly dominant, use it; otherwise join lines.
+        let best = meaningful[0], bestScore = -1, total = 0;
+        for (const t of meaningful) {
+          const score = (t.match(/[.\-]/g) || []).length;
+          total += score;
+          if (score > bestScore) { bestScore = score; best = t; }
+        }
+        if (bestScore >= total * 0.7) finalText = best;
+        else finalText = meaningful.join(' / ');
+      }
+    }
+
+    // Clean up: remove isolated single symbols if they look like noise? keep as is.
+    finalText = finalText.replace(/\s+/g,' ').trim();
+    return { text: finalText, source: 'heuristic', components: filtered.length, lines: chosenLines.length };
+  }
+
   async function runOcr() {
     if (ocrBusy) return;
     if (capturePlaceholder && !capturePlaceholder.classList.contains('hidden')) {
       setCheckResult('Capture a photo first.', 'info');
       return;
     }
-    if (typeof Tesseract === 'undefined') {
-      setCheckResult('OCR library (Tesseract.js) is not available. Check your internet connection or type the Morse code manually.', 'bad');
-      ocrStatus.textContent = 'OCR unavailable.';
-      return;
-    }
 
     ocrBusy = true;
     btnRunOcr.disabled = true;
     btnCapture.disabled = !stream;
-    ocrStatus.textContent = 'Running OCR...';
+    ocrStatus.textContent = 'Analyzing handwriting...';
     ocrConfidence.textContent = '';
-    setCameraStatus(stream ? 'Camera on (OCR running...)' : 'OCR running...', 'is-busy');
-    setCheckResult('Reading handwriting... this may take a few seconds on mobile.', 'info');
+    setCameraStatus(stream ? 'Camera on (Decoding...)' : 'Decoding...', 'is-busy');
+    setCheckResult('Reading Morse handwriting from the image...', 'info');
 
     try {
-      const result = await Tesseract.recognize(captureCanvas, 'eng', {
-        logger: function (m) {
-          if (m && m.status) {
-            const pct = typeof m.progress === 'number' ? ' (' + Math.round(m.progress * 100) + '%)' : '';
-            ocrStatus.textContent = 'OCR: ' + m.status + pct;
+      // 1) Fast local heuristic (best for dot/dash handwriting like sample.jpg)
+      const heuristic = decodeMorseFromCanvas(captureCanvas);
+      let finalText = heuristic.text || '';
+      let note = 'Detected by shape analysis' + (heuristic.components ? (' (' + heuristic.components + ' marks)') : '') + '.';
+
+      // 2) If heuristic is weak and Tesseract is available, try Tesseract as fallback/assist
+      if ((!finalText || finalText.replace(/[^.\-]/g,'').length < 2) && typeof Tesseract !== 'undefined') {
+        ocrStatus.textContent = 'Shape scan unclear, trying OCR...';
+        const pre = preprocessCanvasForOcr(captureCanvas);
+        const result = await Tesseract.recognize(pre, 'eng', {
+          tessedit_char_whitelist: '.- /',
+          tessedit_pageseg_mode: '7',
+          preserve_interword_spaces: '1',
+          logger: function (m) {
+            if (m && m.status) {
+              const pct = typeof m.progress === 'number' ? ' (' + Math.round(m.progress * 100) + '%)' : '';
+              ocrStatus.textContent = 'OCR: ' + m.status + pct;
+            }
           }
+        });
+        const text = (result && result.data && result.data.text) ? result.data.text : '';
+        const normalized = normalizeOcrMorseText(text);
+        if (normalized && normalized.replace(/[^.\-]/g,'').length >= 2) {
+          finalText = normalized;
+          const confidence = (result && result.data && typeof result.data.confidence === 'number') ? result.data.confidence : null;
+          note = 'Detected by OCR' + (confidence !== null ? (' (' + Math.round(confidence) + '% confidence)') : '') + '.';
         }
-      });
+      }
 
-      const text = (result && result.data && result.data.text) ? result.data.text : '';
-      const confidence = (result && result.data && typeof result.data.confidence === 'number')
-        ? result.data.confidence : null;
-
-      const normalized = normalizeMorseInput(text);
-      ocrText.value = normalized || text.trim();
-      ocrStatus.textContent = 'OCR finished.';
-      ocrConfidence.textContent = confidence !== null ? ('Confidence: ' + Math.round(confidence) + '%') : '';
+      ocrText.value = finalText;
+      updateDecodedAlphabet();
+      ocrStatus.textContent = finalText ? 'Decode finished.' : 'Could not detect clear Morse marks.';
+      ocrConfidence.textContent = note;
 
       if (!ocrText.value.trim()) {
-        setCheckResult('OCR did not detect clear text. Try a clearer photo (big dots/dashes) or type the Morse manually.', 'info');
+        setCheckResult('Could not detect dots/dashes clearly. Try a clearer photo (dark pen, white paper, good light) or type manually.', 'info');
       } else {
-        setCheckResult('OCR result ready. Review/edit it if needed, then click "Check Answer".', 'info');
+        setCheckResult('Decoded Morse is ready. Review/edit if needed, then click "Check Answer".', 'info');
       }
     } catch (err) {
-      console.error('OCR error:', err);
-      ocrStatus.textContent = 'OCR failed.';
-      setCheckResult('OCR failed. You can type the Morse code manually in the box and click "Check Answer".', 'bad');
+      console.error('OCR/decode error:', err);
+      ocrStatus.textContent = 'Decode failed.';
+      setCheckResult('Decode failed. You can type the Morse code manually in the box and click "Check Answer".', 'bad');
     } finally {
       ocrBusy = false;
       btnRunOcr.disabled = false;
@@ -645,6 +1003,18 @@
       ocrStatus.textContent = 'OCR idle.';
     });
     btnCheckAnswer.addEventListener('click', checkAnswer);
+    ocrText.addEventListener('input', updateDecodedAlphabet);
+    btnLoadSample.addEventListener('click', async function() {
+      try {
+        setCheckResult('Loading sample image...', 'info');
+        await loadImageToCanvasFromUrl('data/sample.jpg');
+        setCheckResult('Sample image loaded. Running OCR...', 'info');
+        runOcr();
+      } catch (e) {
+        console.error(e);
+        setCheckResult('Could not load sample image (data/sample.jpg).', 'bad');
+      }
+    });
 
     let sourceWords = await loadWords();
 
@@ -677,3 +1047,5 @@
     init();
   }
 })();
+
+  
