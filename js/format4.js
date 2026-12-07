@@ -16,6 +16,15 @@
   let signalRunId = 0;
   let isPlaying = false;
 
+  const STORAGE_KEY = 'morse_format4_state_v1';
+  function saveState() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: items, currentIndex: currentIndex })); } catch(e) {}
+  }
+  function loadState() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; const d = JSON.parse(raw); return (d && Array.isArray(d.items)) ? d : null; } catch(e) { return null; }
+  }
+  function clearState() { try { localStorage.removeItem(STORAGE_KEY); } catch(e) {} }
+
   const wordDisplay = document.getElementById('wordDisplay');
   const morseDisplay = document.getElementById('morseDisplay');
   const progressPill = document.getElementById('progressPill');
@@ -287,6 +296,7 @@
       completeBanner.classList.remove('show');
     }
     renderList();
+    saveState();
   }
 
   function markCorrect() {
@@ -411,12 +421,39 @@
       reloadWordsFromFile().then(function(fresh){ if (fresh && fresh.length) { sourceWords = fresh; restartGame(sourceWords); } }).catch(function(){});
     });
 
+    const saved = loadState();
+    if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+      items = saved.items.map(function(it){ return { word: String(it.word||'').toUpperCase(), status: (it.status==='correct'||it.status==='passed') ? it.status : 'pending' }; }).filter(function(it){ return it.word; });
+      currentIndex = typeof saved.currentIndex === 'number' ? saved.currentIndex : -1;
+      if (currentIndex < 0 || currentIndex >= items.length || (items[currentIndex] && items[currentIndex].status === 'correct')) {
+        currentIndex = findNextNotCorrect(0, 1);
+        if (currentIndex === -1 && getRemainingCount() > 0) currentIndex = 0;
+      }
+      hideAnswer();
+      render();
+      signalStatus.textContent = 'Ready to signal';
+      signalSubstatus.textContent = 'Press Play Signal to start.';
+      setNote('Restored saved progress on this device.', 'success');
+      return;
+    }
+
     restartGame(sourceWords);
     setNote('Ready. Press Play Signal to flash the 2-color Morse code for the group.', '');
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  function setupHowToPlayToggle() {
+    const btn = document.getElementById('howToPlayToggle');
+    const box = document.getElementById('howToPlayBox');
+    if (!btn || !box) return;
+    btn.addEventListener('click', function() {
+      const collapsed = box.classList.toggle('is-collapsed');
+      btn.textContent = collapsed ? 'Show How to Play' : 'Hide How to Play';
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setupHowToPlayToggle(); init(); });
+  else { setupHowToPlayToggle(); init(); }
 })();
 
   

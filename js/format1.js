@@ -64,6 +64,32 @@
   let allWords = [];
   let currentGroupName = '';
 
+  const STORAGE_KEY = 'morse_format1_state_v1';
+
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        groupName: currentGroupName || '',
+        items: items,
+        currentIndex: currentIndex
+      }));
+    } catch (e) {}
+  }
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !Array.isArray(data.items)) return null;
+      return data;
+    } catch (e) { return null; }
+  }
+
+  function clearState() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+  }
+
   // ---------------------------
   // DOM
   // ---------------------------
@@ -399,6 +425,7 @@
     }
 
     renderList();
+    saveState();
   }
 
   // ---------------------------
@@ -539,6 +566,24 @@
         // ignore, we already restarted with existing words
       });
     });
+
+    // Restore saved progress if it matches current group
+    const saved = loadState();
+    if (saved && (saved.groupName || '') === (currentGroupName || '') && Array.isArray(saved.items) && saved.items.length > 0) {
+      items = saved.items;
+      // ensure valid statuses
+      items = items.map(function(it){ return { word: String(it.word||'').toUpperCase(), status: (it.status==='correct'||it.status==='passed') ? it.status : 'pending' }; }).filter(function(it){ return it.word; });
+      currentIndex = typeof saved.currentIndex === 'number' ? saved.currentIndex : -1;
+      if (currentIndex < 0 || currentIndex >= items.length || (items[currentIndex] && items[currentIndex].status === 'correct')) {
+        currentIndex = findNextNotCorrect(0, 1);
+        if (currentIndex === -1 && getRemainingCount() > 0) currentIndex = 0;
+      }
+      const label = currentGroupName ? ('Group: ' + currentGroupName) : 'No group selected';
+      groupStatus.textContent = label + '. Progress restored (saved on this device).';
+      setNote('Restored saved progress for this device.', 'success');
+      render();
+      return;
+    }
 
     // Initial start
     restartGame(sourceWords);
