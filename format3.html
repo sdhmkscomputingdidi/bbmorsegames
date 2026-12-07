@@ -1226,16 +1226,25 @@ a {
 .option-btn:hover { transform: translateY(-1px); background: #f6faf7; }
 .option-btn:active { transform: translateY(0); }
 .option-btn:disabled { cursor: not-allowed; opacity: 0.75; transform: none; }
+.option-btn.is-wrong:disabled { opacity: 1; }
 .option-btn.is-correct { background: #dff3e8; border-color: #7fba9a; color: #1a5a3d; box-shadow: 0 0 0 2px rgba(47,122,87,0.12); }
 .option-btn.is-wrong { background: #fdeeed; border-color: #e3b8b1; color: #8a3f33; }
 .morse-code.morse-code-big {
-  font-size: clamp(52px, 12vw, 96px);
-  min-height: 110px;
-  padding: 18px 10px;
+  font-size: clamp(72px, 18vw, 150px);
+  min-height: 150px;
+  padding: 22px 12px;
+  background: #f0f8f4;
+  border: 2px solid #b9d6c7;
+  border-radius: 18px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
 }
 .morse-code.morse-code-big .morse-letter {
-  padding: 14px 22px;
-  min-width: 120px;
+  padding: 16px 28px;
+  min-width: 140px;
+  background: #ffffff;
+  border: 2px solid #9fc4ae;
+  color: #163d2c;
+  box-shadow: 0 4px 12px rgba(36, 67, 52, 0.08);
 }
 .answer-indicator {
   display: none;
@@ -1283,7 +1292,10 @@ a {
   color: #6f5720;
   font-size: 14px;
 }
-  </style>
+  
+.howto-toggle { margin-bottom: 0; }
+.instruction-box.is-collapsed { display: none; }
+</style>
 </head>
 <body>
   <header class="site-header">
@@ -1312,11 +1324,13 @@ a {
           Decode one Morse character at a time. Each student gets a turn: see the Morse code, pick the correct letter or number,
           and pass to the next student.
         </p>
-        <div class="instruction-box">
+        <button type="button" class="btn btn-secondary howto-toggle" id="howToPlayToggle" aria-expanded="true" aria-controls="howToPlayBox" style="margin-top:10px;">Hide How to Play</button>
+        <div class="instruction-box" id="howToPlayBox">
           <strong>How to play (10 students per group):</strong>
-          Show the Morse character on screen. The student chooses the matching letter/number below.
-          A correct answer earns <strong>1 point</strong> and moves to the next random Morse character (next student).
-          The first team to solve <strong>10 puzzles</strong> wins the relay.
+          Students line up. Show the Morse character on screen. One student gets <strong>1 chance</strong> to pick the answer.
+          Correct = <strong>1 point</strong> and the game moves to the next Morse character.
+          Wrong = no point, that student moves to the back of the line, and the next person tries the <strong>same character</strong>.
+          The character changes only when someone solves it. First team to solve <strong>10 puzzles</strong> wins.
         </div>
       </div>
     </section>
@@ -1337,7 +1351,7 @@ a {
             <div class="meta-chip">Points: <strong id="pointsCount">0</strong></div>
             <div class="meta-chip">Target: <strong>10</strong></div>
           </div>
-          <p class="morse-hint" id="morseHint">Choose the correct letter or number below.</p>
+          <p class="morse-hint" id="morseHint">One chance only. If wrong, next person tries the same character.</p>
         </div>
 
         <div>
@@ -1409,6 +1423,20 @@ a {
   let turn = 1;
   let solved = []; // {char, code}
   let locked = false; // lock during transition
+  let wrongPicks = []; // wrong letters picked for current unsolved char
+
+  const STORAGE_KEY = 'morse_format3_state_v1';
+  function saveState() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        pool: pool, currentChar: currentChar, points: points, turn: turn, solved: solved, wrongPicks: wrongPicks
+      }));
+    } catch(e) {}
+  }
+  function loadState() {
+    try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; return JSON.parse(raw); } catch(e) { return null; }
+  }
+  function clearState() { try { localStorage.removeItem(STORAGE_KEY); } catch(e) {} }
 
   const morseDisplay = document.getElementById('morseDisplay');
   const optionsGrid = document.getElementById('optionsGrid');
@@ -1501,6 +1529,7 @@ a {
     pointsCount.textContent = String(points);
     turnCount.textContent = String(turn);
     progressPill.textContent = points + ' / ' + TARGET + ' solved';
+    saveState();
   }
 
   function setOptionsEnabled(enabled) {
@@ -1527,6 +1556,7 @@ a {
   function nextPuzzle() {
     clearOptionMarks();
     clearIndicator();
+    wrongPicks = [];
     currentChar = pickNextChar();
     if (!currentChar) {
       setNote('No characters available.', 'warn');
@@ -1534,9 +1564,10 @@ a {
     }
     renderMorse(currentChar);
     renderStatus();
-    morseHint.textContent = 'Choose the correct letter or number below.';
+    morseHint.textContent = 'One chance only. Pick an answer. If wrong, next person tries the same character.';
     setOptionsEnabled(true);
     locked = false;
+    saveState();
   }
 
   function handlePick(char, btn) {
@@ -1548,8 +1579,8 @@ a {
       btn.classList.add('is-correct');
       points += 1;
       solved.push({ char: currentChar, code: MORSE[currentChar] || '?' });
-      showIndicator('correct', 'CORRECT!');
-      setNote('Correct! "' + currentChar + '" (' + (MORSE[currentChar] || '?') + ') = +1 point. Next student!', 'success');
+      showIndicator('correct', 'CORRECT! Next person');
+      setNote('Correct! "' + currentChar + '" (' + (MORSE[currentChar] || '?') + ') = +1 point. Move to the back of the line. Next person!', 'success');
       renderStatus();
       renderHistory();
       setOptionsEnabled(false);
@@ -1563,12 +1594,29 @@ a {
       turn += 1;
       setTimeout(function(){
         nextPuzzle();
-      }, 1200);
+      }, 1400);
     } else {
+      locked = true;
       btn.classList.add('is-wrong');
       btn.disabled = true;
-      showIndicator('wrong', 'WRONG — try again');
-      setNote('Not "' + char + '". Try again, same puzzle.', 'warn');
+      if (wrongPicks.indexOf(char) === -1) wrongPicks.push(char);
+      showIndicator('wrong', 'WRONG! Next person');
+      setNote('Wrong ("' + char + '"). Move to the back of the line. Next person tries the SAME Morse character.', 'warn');
+      turn += 1;
+      renderStatus();
+      saveState();
+      // Keep same character and keep wrong selections visible; next person tries.
+      setTimeout(function(){
+        clearIndicator();
+        // Re-enable only buttons not already marked wrong
+        const buttons = optionsGrid.querySelectorAll('.option-btn');
+        Array.prototype.forEach.call(buttons, function(b) {
+          const wasWrong = b.classList.contains('is-wrong');
+          b.disabled = wasWrong;
+        });
+        locked = false;
+        morseHint.textContent = 'Same character — next person gets 1 chance. Red choices are already wrong.';
+      }, 1400);
     }
   }
 
@@ -1608,6 +1656,8 @@ a {
     turn = 1;
     solved = [];
     locked = false;
+    wrongPicks = [];
+    clearState();
     completeBanner.classList.remove('show');
     setNote('Relay restarted. New random Morse puzzle ready.', '');
     renderHistory();
@@ -1624,11 +1674,64 @@ a {
 
     renderOptions();
     btnRestart.addEventListener('click', function(){ restart(); });
+
+    const saved = loadState();
+    if (saved && Array.isArray(saved.solved) && typeof saved.points === 'number') {
+      points = Math.max(0, Math.min(TARGET, saved.points));
+      turn = typeof saved.turn === 'number' ? saved.turn : (points + 1);
+      solved = saved.solved.filter(function(x){ return x && x.char; });
+      wrongPicks = Array.isArray(saved.wrongPicks) ? saved.wrongPicks.filter(function(c){ return pool.indexOf(c) !== -1; }) : [];
+      currentChar = (typeof saved.currentChar === 'string' && pool.indexOf(saved.currentChar) !== -1) ? saved.currentChar : null;
+
+      if (points >= TARGET) {
+        renderStatus();
+        renderHistory();
+        renderMorse(solved[solved.length-1] ? solved[solved.length-1].char : 'A');
+        finishGame();
+        setNote('Restored saved progress (relay complete).', 'success');
+        return;
+      }
+
+      if (!currentChar) currentChar = pickNextChar();
+      clearOptionMarks();
+      clearIndicator();
+      renderMorse(currentChar);
+      renderStatus();
+      renderHistory();
+      // restore wrong marks
+      if (wrongPicks.length > 0) {
+        const buttons = optionsGrid.querySelectorAll('.option-btn');
+        Array.prototype.forEach.call(buttons, function(b) {
+          if (wrongPicks.indexOf(b.textContent) !== -1) { b.classList.add('is-wrong'); b.disabled = true; }
+          else { b.disabled = false; }
+        });
+        morseHint.textContent = 'Restored progress. Same character — red choices are already wrong.';
+      } else {
+        setOptionsEnabled(true);
+        morseHint.textContent = 'Restored saved progress. One chance only. Pick an answer.';
+      }
+      locked = false;
+      setNote('Restored saved progress on this device.', 'success');
+      saveState();
+      return;
+    }
+
     restart();
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
-  else init();
+  function setupHowToPlayToggle() {
+    const btn = document.getElementById('howToPlayToggle');
+    const box = document.getElementById('howToPlayBox');
+    if (!btn || !box) return;
+    btn.addEventListener('click', function() {
+      const collapsed = box.classList.toggle('is-collapsed');
+      btn.textContent = collapsed ? 'Show How to Play' : 'Hide How to Play';
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    });
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function(){ setupHowToPlayToggle(); init(); });
+  else { setupHowToPlayToggle(); init(); }
 })();
 
   </script>
