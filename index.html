@@ -1357,6 +1357,26 @@ a {
 
     <section class="section">
       <div class="container">
+        <div class="panel reference-panel" style="margin-bottom:16px;">
+          <h2>Group setup (for teacher)</h2>
+          <p>Record the current group name before starting a game. This helps track which group is playing (recommended for ~10 groups).</p>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:end; margin-top:12px;">
+            <div style="flex:1; min-width:220px;">
+              <label for="groupNameInput" style="display:block; font-size:13px; font-weight:700; color:#355247; margin-bottom:6px;">Current group name</label>
+              <input id="groupNameInput" type="text" placeholder="e.g. Group 1 / Eagle Patrol" style="width:100%; padding:12px 14px; border-radius:10px; border:1px solid #cfdad3; font:inherit; background:#fff;">
+            </div>
+            <button type="button" class="btn btn-primary" id="btnSaveGroup">Save Group</button>
+            <button type="button" class="btn btn-secondary" id="btnClearGroup">Clear</button>
+          </div>
+          <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center; margin-top:12px;">
+            <label for="savedGroupsSelect" style="font-size:13px; font-weight:700; color:#355247;">Saved groups:</label>
+            <select id="savedGroupsSelect" class="setting-select" style="min-width:220px; padding:10px 12px; border-radius:10px; border:1px solid #cedad3; background:#fff; font:inherit;">
+              <option value="">-- Select a saved group --</option>
+            </select>
+          </div>
+          <p id="groupStatus" style="margin:10px 0 0; font-size:13px; color:#5f6f64;">No group selected yet.</p>
+        </div>
+
         <div class="panel reference-panel">
           <h2>Quick teacher note</h2>
           <p>
@@ -1377,5 +1397,56 @@ a {
       <p>Formats 1&ndash;4 available now. Format 5 planned.</p>
     </div>
   </footer>
+  <script>
+  (function(){
+    const KEY = 'morse_current_group';
+    const LIST_KEY = 'morse_groups';
+    const input = document.getElementById('groupNameInput');
+    const btnSave = document.getElementById('btnSaveGroup');
+    const btnClear = document.getElementById('btnClearGroup');
+    const select = document.getElementById('savedGroupsSelect');
+    const status = document.getElementById('groupStatus');
+
+    function loadList() {
+      try { return JSON.parse(localStorage.getItem(LIST_KEY) || '[]'); } catch(e){ return []; }
+    }
+    function saveList(list) { localStorage.setItem(LIST_KEY, JSON.stringify(list)); }
+    function setCurrent(name) {
+      localStorage.setItem(KEY, name || '');
+      render();
+    }
+    function getCurrent() { return localStorage.getItem(KEY) || ''; }
+    function render() {
+      const list = loadList();
+      const current = getCurrent();
+      input.value = current;
+      select.innerHTML = '<option value="">-- Select a saved group --</option>';
+      list.forEach(function(name){
+        const opt = document.createElement('option');
+        opt.value = name;
+        opt.textContent = name;
+        if (name === current) opt.selected = true;
+        select.appendChild(opt);
+      });
+      status.textContent = current ? ('Current group: ' + current + ' (saved on this device).') : 'No group selected yet.';
+    }
+    btnSave.addEventListener('click', function(){
+      const name = (input.value || '').trim();
+      if (!name) { status.textContent = 'Please enter a group name.'; return; }
+      const list = loadList();
+      if (!list.includes(name)) { list.push(name); saveList(list); }
+      setCurrent(name);
+      status.textContent = 'Saved current group: ' + name;
+    });
+    btnClear.addEventListener('click', function(){
+      setCurrent('');
+      status.textContent = 'Group cleared.';
+    });
+    select.addEventListener('change', function(){
+      setCurrent(select.value || '');
+    });
+    render();
+  })();
+  </script>
 </body>
 </html>
