@@ -15,10 +15,12 @@
   let currentIndex = -1;
   let signalRunId = 0;
   let isPlaying = false;
+  let allWords = [];
+  let currentGroupName = '';
 
   const STORAGE_KEY = 'morse_format4_state_v1';
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: items, currentIndex: currentIndex })); } catch(e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ groupName: currentGroupName || '', items: items, currentIndex: currentIndex })); } catch(e) {}
   }
   function loadState() {
     try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; const d = JSON.parse(raw); return (d && Array.isArray(d.items)) ? d : null; } catch(e) { return null; }
@@ -46,13 +48,14 @@
   const signalSubstatus = document.getElementById('signalSubstatus');
   const btnPlay = document.getElementById('btnPlay');
   const btnStop = document.getElementById('btnStop');
-  const btnReplay = document.getElementById('btnReplay');
-  const btnShapeCircle = document.getElementById('btnShapeCircle');
-  const btnShapeSquare = document.getElementById('btnShapeSquare');
+  const shapeSelect = document.getElementById('shapeSelect');
   const speedSelect = document.getElementById('speedSelect');
   const loopSelect = document.getElementById('loopSelect');
   const signalStage = document.getElementById('signalStage');
   const btnFullscreen = document.getElementById('btnFullscreen');
+  const groupNameInput = document.getElementById('groupNameInput');
+  const btnApplyGroup = document.getElementById('btnApplyGroup');
+  const groupStatus = document.getElementById('groupStatus');
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -65,6 +68,49 @@
   function escapeHtml(str) {
     return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
   }
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seededShuffle(array, seed) {
+    const arr = array.slice();
+    const rand = mulberry32(seed);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function getSavedGroups() { try { return JSON.parse(localStorage.getItem('morse_groups') || '[]'); } catch (e) { return []; } }
+  function getCurrentGroup() { return (localStorage.getItem('morse_current_group') || '').trim(); }
+  function setCurrentGroup(name) { localStorage.setItem('morse_current_group', name || ''); }
+  function getWordsForGroup(pool, groupName) {
+    const words = pool.slice();
+    if (words.length === 0) return [];
+    const count = Math.min(5, words.length);
+    const cleanName = (groupName || '').trim();
+    if (!cleanName) return shuffle(words).slice(0, count);
+    const groups = getSavedGroups();
+    let idx = groups.indexOf(cleanName);
+    if (idx === -1) idx = hashString(cleanName) % Math.max(1, Math.ceil(words.length / count));
+    const offset = (idx * count) % words.length;
+    const rotated = words.slice(offset).concat(words.slice(0, offset));
+    const picked = [];
+    for (let i = 0; i < rotated.length && picked.length < count; i++) {
+      if (picked.indexOf(rotated[i]) === -1) picked.push(rotated[i]);
+    }
+    return seededShuffle(picked, hashString(cleanName + '|order'));
+  }
+
   function normalizeWord(raw) {
     return raw.trim().toUpperCase().replace(/[^A-Z]/g, '');
   }
@@ -159,14 +205,18 @@
 
     const word = current.word;
     const sp = speeds();
-    const loops = Math.max(1, Math.min(5, parseInt(loopSelect.value, 10) || 1));
+    const loopVal = loopSelect.value;
+    const isForever = loopVal === 'forever';
+    const loops = isForever ? Infinity : Math.max(1, Math.min(5, parseInt(loopVal, 10) || 1));
 
     signalStatus.textContent = 'Signaling...';
     signalSubstatus.textContent = 'Watch the color flashes (Yellow = dot, Blue = dash).';
 
-    for (let loop = 1; loop <= loops; loop++) {
+    for (let loop = 1; isForever ? true : (loop <= loops); loop++) {
       if (runId !== signalRunId) return;
-      if (loops > 1) {
+      if (isForever) {
+        signalSubstatus.textContent = 'Loop ' + loop + ' (forever until Stop) — Watch the color flashes (Yellow = dot, Blue = dash).';
+      } else if (loops > 1) {
         signalSubstatus.textContent = 'Loop ' + loop + ' of ' + loops + ' — Watch the color flashes (Yellow = dot, Blue = dash).';
       }
 
@@ -180,7 +230,7 @@
         const ch = word[i];
         const code = MORSE[ch] || '';
         signalPos.textContent = String(i + 1);
-        signalSubstatus.textContent = (loops > 1 ? ('Loop ' + loop + '/' + loops + ' • ') : '') + 'Letter ' + (i + 1) + ' of ' + word.length;
+        signalSubstatus.textContent = (isForever ? ('Loop ' + loop + ' (∞) • ') : (loops > 1 ? ('Loop ' + loop + '/' + loops + ' • ') : '')) + 'Letter ' + (i + 1) + ' of ' + word.length;
         for (let j = 0; j < code.length; j++) {
           if (runId !== signalRunId) return;
           const sym = code[j];
@@ -207,9 +257,14 @@
         }
       }
 
-      if (loop < loops) {
+      const hasNext = isForever ? true : (loop < loops);
+      if (hasNext) {
         signalStatus.textContent = 'Loop complete';
-        signalSubstatus.textContent = 'Preparing next loop (' + (loop + 1) + ' of ' + loops + ')...';
+        if (isForever) {
+          signalSubstatus.textContent = 'Preparing next loop (' + (loop + 1) + ', forever until Stop)...';
+        } else {
+          signalSubstatus.textContent = 'Preparing next loop (' + (loop + 1) + ' of ' + loops + ')...';
+        }
         signalPos.textContent = '';
         setSignalVisual('off');
         const ok2 = await sleep(1200, runId);
@@ -223,8 +278,8 @@
     isPlaying = false;
     btnPlay.disabled = false;
     btnStop.disabled = true;
-    signalStatus.textContent = loops > 1 ? ('Signal complete (' + loops + ' loops)') : 'Signal complete';
-    signalSubstatus.textContent = 'Replay if needed, then mark Correct or Pass.';
+    signalStatus.textContent = (isForever ? 'Signal stopped' : (loops > 1 ? ('Signal complete (' + loops + ' loops)') : 'Signal complete'));
+    signalSubstatus.textContent = 'Press Play Signal again if needed, then mark Correct or Pass.';
   }
 
   function hideAnswer() {
@@ -284,7 +339,7 @@
       wordDisplay.textContent = 'DONE!';
       morseDisplay.innerHTML = '<span class="morse-letter">-.. --- -. .</span>';
       btnCorrect.disabled = true; btnPass.disabled = true;
-      btnPlay.disabled = true; btnReplay.disabled = true;
+      btnPlay.disabled = true;
       completeBanner.classList.add('show');
       completeText.textContent = 'Great job, scouts! Your group decoded ' + correct + ' out of ' + total + ' words. Press "Restart & Shuffle" to play again.';
       stopSignal('All words completed');
@@ -292,7 +347,7 @@
       wordDisplay.textContent = current.word;
       morseDisplay.innerHTML = wordToMorseHtml(current.word);
       btnCorrect.disabled = false; btnPass.disabled = false;
-      btnPlay.disabled = false; btnReplay.disabled = false;
+      btnPlay.disabled = false;
       completeBanner.classList.remove('show');
     }
     renderList();
@@ -343,9 +398,13 @@
 
   function restartGame(sourceWords) {
     stopSignal('Restarted');
-    items = shuffle(sourceWords).map(w => ({ word: w, status: 'pending' }));
+    allWords = sourceWords.slice();
+    const selected = getWordsForGroup(allWords, currentGroupName);
+    items = selected.map(w => ({ word: w, status: 'pending' }));
     currentIndex = items.length > 0 ? 0 : -1;
-    setNote('Game restarted. Words are shuffled.', '');
+    const label = currentGroupName ? ('Group: ' + currentGroupName) : 'No group selected';
+    if (groupStatus) groupStatus.textContent = label + '. ' + (currentGroupName ? 'This group gets its own word list.' : 'Select a group to assign a different word list.');
+    setNote((currentGroupName ? ('Ready for ' + currentGroupName + '. ') : 'Ready. ') + 'Words are set for this group.', '');
     hideAnswer();
     render();
     signalStatus.textContent = 'Ready to signal';
@@ -402,27 +461,55 @@
     btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
 
+  function applyGroupFromInput() {
+    const name = (groupNameInput.value || '').trim();
+    currentGroupName = name;
+    setCurrentGroup(name);
+    if (name) {
+      try { const list = getSavedGroups(); if (!list.includes(name)) { list.push(name); localStorage.setItem('morse_groups', JSON.stringify(list)); } } catch(e) {}
+    }
+    restartGame(allWords.length ? allWords : []);
+  }
+
   async function init() {
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnPlay.addEventListener('click', playSignal);
-    btnReplay.addEventListener('click', function(){ stopSignal('Replaying...'); setTimeout(playSignal, 120); });
     btnStop.addEventListener('click', function(){ stopSignal('Signal stopped'); });
     btnCorrect.addEventListener('click', markCorrect);
     btnPass.addEventListener('click', passWord);
-    btnShapeCircle.addEventListener('click', function(){ signalShape.classList.add('circle'); signalShape.style.borderRadius='50%'; });
-    btnShapeSquare.addEventListener('click', function(){ signalShape.classList.remove('circle'); signalShape.style.borderRadius='28px'; });
+    function applyShape() {
+      const v = shapeSelect.value;
+      signalShape.classList.remove('circle', 'rectangle');
+      if (v === 'rectangle' || v === 'square') {
+        signalShape.classList.add('rectangle');
+        signalShape.style.borderRadius = '28px';
+      } else {
+        signalShape.classList.add('circle');
+        signalShape.style.borderRadius = '50%';
+      }
+    }
+    shapeSelect.addEventListener('change', applyShape);
+    applyShape();
     btnFullscreen.addEventListener('click', toggleFullscreen);
     document.addEventListener('fullscreenchange', syncFullscreenButton);
     document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
+    currentGroupName = getCurrentGroup();
+    groupNameInput.value = currentGroupName;
+
     let sourceWords = await loadWords();
+    allWords = sourceWords.slice();
+
+    btnApplyGroup.addEventListener('click', applyGroupFromInput);
+    groupNameInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); applyGroupFromInput(); } });
+
     btnRestart.addEventListener('click', function(){
       restartGame(sourceWords);
-      reloadWordsFromFile().then(function(fresh){ if (fresh && fresh.length) { sourceWords = fresh; restartGame(sourceWords); } }).catch(function(){});
+      reloadWordsFromFile().then(function(fresh){ if (fresh && fresh.length) { sourceWords = fresh; allWords = fresh.slice(); restartGame(sourceWords); } }).catch(function(){});
     });
 
     const saved = loadState();
-    if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+    if (saved && (saved.groupName || '') === (currentGroupName || '') && Array.isArray(saved.items) && saved.items.length > 0) {
       items = saved.items.map(function(it){ return { word: String(it.word||'').toUpperCase(), status: (it.status==='correct'||it.status==='passed') ? it.status : 'pending' }; }).filter(function(it){ return it.word; });
       currentIndex = typeof saved.currentIndex === 'number' ? saved.currentIndex : -1;
       if (currentIndex < 0 || currentIndex >= items.length || (items[currentIndex] && items[currentIndex].status === 'correct')) {
@@ -433,12 +520,14 @@
       render();
       signalStatus.textContent = 'Ready to signal';
       signalSubstatus.textContent = 'Press Play Signal to start.';
-      setNote('Restored saved progress on this device.', 'success');
+      const label = currentGroupName ? ('Group: ' + currentGroupName) : 'No group selected';
+      if (groupStatus) groupStatus.textContent = label + '. Progress restored (saved on this device).';
+      setNote('Restored saved progress for this device.', 'success');
       return;
     }
 
     restartGame(sourceWords);
-    setNote('Ready. Press Play Signal to flash the 2-color Morse code for the group.', '');
+    setNote((currentGroupName ? ('Ready for ' + currentGroupName + '. ') : 'Ready. ') + 'Press Play Signal to flash the 2-color Morse code for the group.', '');
   }
 
   function setupHowToPlayToggle() {

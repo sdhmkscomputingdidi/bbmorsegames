@@ -42,6 +42,8 @@
   const scoreTotal = document.getElementById('scoreTotal');
   const pointsCount = document.getElementById('pointsCount');
   const turnCount = document.getElementById('turnCount');
+  const solvedCount = document.getElementById('solvedCount');
+  const solvedTarget = document.getElementById('solvedTarget');
   const progressPill = document.getElementById('progressPill');
   const historyList = document.getElementById('historyList');
   const completeBanner = document.getElementById('completeBanner');
@@ -125,6 +127,8 @@
     scoreTotal.textContent = String(TARGET);
     pointsCount.textContent = String(points);
     turnCount.textContent = String(turn);
+    if (solvedCount) solvedCount.textContent = String(points);
+    if (solvedTarget) solvedTarget.textContent = String(TARGET);
     progressPill.textContent = points + ' / ' + TARGET + ' solved';
     saveState();
   }
@@ -261,6 +265,31 @@
     nextPuzzle();
   }
 
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  async function toggleFullscreen() {
+    try {
+      const stage = document.getElementById('puzzleStage');
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      if (stage.requestFullscreen) await stage.requestFullscreen();
+      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    } catch (e) { console.warn('Fullscreen failed:', e); }
+  }
+  function syncFullscreenButton() {
+    const stage = document.getElementById('puzzleStage');
+    const btn = document.getElementById('btnFullscreen');
+    if (!btn || !stage) return;
+    const active = getFullscreenElement() === stage;
+    btn.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
   async function init() {
     scoreTotal.textContent = String(TARGET);
     pool = await loadChars();
@@ -271,6 +300,10 @@
 
     renderOptions();
     btnRestart.addEventListener('click', function(){ restart(); });
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     const saved = loadState();
     if (saved && Array.isArray(saved.solved) && typeof saved.points === 'number') {

@@ -16,10 +16,12 @@
 
   let items = [];
   let currentIndex = -1;
+  let allWords = [];
+  let currentGroupName = '';
 
   const STORAGE_KEY = 'morse_format2_state_v1';
   function saveState() {
-    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ items: items, currentIndex: currentIndex })); } catch(e) {}
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ groupName: currentGroupName || '', items: items, currentIndex: currentIndex })); } catch(e) {}
   }
   function loadState() {
     try { const raw = localStorage.getItem(STORAGE_KEY); if (!raw) return null; const d = JSON.parse(raw); return (d && Array.isArray(d.items)) ? d : null; } catch(e) { return null; }
@@ -40,6 +42,9 @@
   const btnRestart = document.getElementById('btnRestart');
   const btnToggleAnswer = document.getElementById('btnToggleAnswer');
   const answerWrap = document.getElementById('answerWrap');
+  const groupNameInput = document.getElementById('groupNameInput');
+  const btnApplyGroup = document.getElementById('btnApplyGroup');
+  const groupStatus = document.getElementById('groupStatus');
 
   function shuffle(array) {
     const arr = array.slice();
@@ -57,6 +62,50 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
+  }
+
+  function hashString(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return h >>> 0;
+  }
+  function mulberry32(seed) {
+    return function() {
+      let t = seed += 0x6D2B79F5;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function seededShuffle(array, seed) {
+    const arr = array.slice();
+    const rand = mulberry32(seed);
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      const tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+    }
+    return arr;
+  }
+  function getSavedGroups() { try { return JSON.parse(localStorage.getItem('morse_groups') || '[]'); } catch (e) { return []; } }
+  function getCurrentGroup() { return (localStorage.getItem('morse_current_group') || '').trim(); }
+  function setCurrentGroup(name) { localStorage.setItem('morse_current_group', name || ''); }
+
+  function getWordsForGroup(pool, groupName) {
+    const words = pool.slice();
+    if (words.length === 0) return [];
+    const count = Math.min(5, words.length);
+    const cleanName = (groupName || '').trim();
+    if (!cleanName) return shuffle(words).slice(0, count);
+    const groups = getSavedGroups();
+    let idx = groups.indexOf(cleanName);
+    if (idx === -1) idx = hashString(cleanName) % Math.max(1, Math.ceil(words.length / count));
+    const offset = (idx * count) % words.length;
+    const rotated = words.slice(offset).concat(words.slice(0, offset));
+    const picked = [];
+    for (let i = 0; i < rotated.length && picked.length < count; i++) {
+      if (picked.indexOf(rotated[i]) === -1) picked.push(rotated[i]);
+    }
+    return seededShuffle(picked, hashString(cleanName + '|order'));
   }
 
   function normalizeWord(raw) {
@@ -231,9 +280,13 @@
   }
 
   function restartGame(sourceWords) {
-    items = shuffle(sourceWords).map(function (w) { return { word: w, status: 'pending' }; });
+    allWords = sourceWords.slice();
+    const selected = getWordsForGroup(allWords, currentGroupName);
+    items = selected.map(function (w) { return { word: w, status: 'pending' }; });
     currentIndex = items.length > 0 ? 0 : -1;
-    setNote('Game restarted. Words are shuffled.', '');
+    const label = currentGroupName ? ('Group: ' + currentGroupName) : 'No group selected';
+    if (groupStatus) groupStatus.textContent = label + '. ' + (currentGroupName ? 'This group gets its own word list.' : 'Select a group to assign a different word list.');
+    setNote((currentGroupName ? ('Ready for ' + currentGroupName + '. ') : 'Ready. ') + 'Words are set for this group.', '');
     hideAnswer();
     render();
   }
@@ -262,34 +315,54 @@
     } catch (e) { return null; }
   }
 
+  function applyGroupFromInput() {
+    const name = (groupNameInput.value || '').trim();
+    currentGroupName = name;
+    setCurrentGroup(name);
+    if (name) {
+      try { const list = getSavedGroups(); if (!list.includes(name)) { list.push(name); localStorage.setItem('morse_groups', JSON.stringify(list)); } } catch(e) {}
+    }
+    restartGame(allWords.length ? allWords : []);
+  }
+
   async function init() {
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnCorrect.addEventListener('click', markCorrect);
     btnPass.addEventListener('click', passWord);
 
+    currentGroupName = getCurrentGroup();
+    groupNameInput.value = currentGroupName;
+
     let sourceWords = await loadWords();
+    allWords = sourceWords.slice();
+
+    btnApplyGroup.addEventListener('click', applyGroupFromInput);
+    groupNameInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') { e.preventDefault(); applyGroupFromInput(); } });
+
     btnRestart.addEventListener('click', function () {
       restartGame(sourceWords);
       reloadWordsFromFile().then(function (fresh) {
-        if (fresh && fresh.length > 0) { sourceWords = fresh; restartGame(sourceWords); }
+        if (fresh && fresh.length > 0) { sourceWords = fresh; allWords = fresh.slice(); restartGame(sourceWords); }
       }).catch(function(){});
     });
 
     const saved = loadState();
-    if (saved && Array.isArray(saved.items) && saved.items.length > 0) {
+    if (saved && (saved.groupName || '') === (currentGroupName || '') && Array.isArray(saved.items) && saved.items.length > 0) {
       items = saved.items.map(function(it){ return { word: String(it.word||'').toUpperCase(), status: (it.status==='correct'||it.status==='passed') ? it.status : 'pending' }; }).filter(function(it){ return it.word; });
       currentIndex = typeof saved.currentIndex === 'number' ? saved.currentIndex : -1;
       if (currentIndex < 0 || currentIndex >= items.length || (items[currentIndex] && items[currentIndex].status === 'correct')) {
         currentIndex = findNextNotCorrect(0, 1);
         if (currentIndex === -1 && getRemainingCount() > 0) currentIndex = 0;
       }
-      setNote('Restored saved progress on this device.', 'success');
+      const label = currentGroupName ? ('Group: ' + currentGroupName) : 'No group selected';
+      if (groupStatus) groupStatus.textContent = label + '. Progress restored (saved on this device).';
+      setNote('Restored saved progress for this device.', 'success');
       render();
       return;
     }
 
     restartGame(sourceWords);
-    setNote('Ready. Show the word to students and let them write the Morse code.', '');
+    setNote((currentGroupName ? ('Ready for ' + currentGroupName + '. ') : 'Ready. ') + 'Show the word to students and let them write the Morse code.', '');
   }
 
   function setupHowToPlayToggle() {
