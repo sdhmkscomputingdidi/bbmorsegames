@@ -1208,26 +1208,27 @@ a {
 /* Format 3 options */
 .options-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
-  gap: 10px;
-  margin-top: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
 }
 .option-btn {
-  min-height: 54px;
-  border-radius: 12px;
+  min-height: 46px;
+  border-radius: 10px;
   border: 2px solid #b8c9bf;
   background: #ffffff;
   color: #1f3f32;
-  font-size: 22px;
+  font-size: 20px;
   font-weight: 900;
   font-family: inherit;
   cursor: pointer;
   transition: transform 0.06s ease, background-color 0.15s ease;
   box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+  padding: 0;
 }
 @media (max-width: 420px) {
-  .options-grid { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
-  .option-btn { min-height: 48px; font-size: 20px; }
+  .options-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+  .option-btn { min-height: 42px; font-size: 18px; border-radius: 8px; }
 }
 .option-btn:hover { transform: translateY(-1px); background: #f6faf7; }
 .option-btn:active { transform: translateY(0); }
@@ -1256,12 +1257,12 @@ a {
   font-weight: 900;
 }
 .morse-code.morse-code-big {
-  font-size: clamp(140px, 34vw, 360px);
+  font-size: clamp(72px, 18vw, 150px);
   min-height: 0;
-  padding: 4px;
+  padding: 2px 4px;
   background: #f0f8f4;
   border: 2px solid #b9d6c7;
-  border-radius: 14px;
+  border-radius: 12px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
   display: inline-flex;
   align-items: center;
@@ -1269,7 +1270,7 @@ a {
   width: fit-content;
   max-width: 100%;
   margin: 0 auto;
-  line-height: 1.05;
+  line-height: 1;
 }
 .morse-code.morse-code-big .morse-letter {
   padding: 6px 14px;
@@ -1282,8 +1283,23 @@ a {
   line-height: 1.1;
 }
 @media (max-width: 420px) {
-  .morse-code.morse-code-big { font-size: clamp(110px, 30vw, 260px); min-height: 0; padding: 3px; }
-  .morse-code.morse-code-big .morse-letter { min-width: 0; padding: 4px 10px; }
+  .morse-code.morse-code-big { font-size: clamp(64px, 20vw, 120px); min-height: 0; padding: 2px; }
+  .morse-code.morse-code-big .morse-letter { min-width: 0; padding: 2px 8px; }
+  .game-panel, .side-panel { padding: 12px; }
+  .panel-head { margin-bottom: 10px; }
+  .panel-head h2 { font-size: 18px; }
+  .word-display { padding: 8px 8px; margin-bottom: 8px; }
+  .word-label { margin-bottom: 2px; font-size: 11px; }
+  .answer-indicator { min-height: 40px; margin-top: 6px; padding: 8px 10px; font-size: 18px; }
+  .puzzle-meta { margin-top: 6px; gap: 6px; }
+  .meta-chip { padding: 6px 8px; font-size: 12px; }
+  .morse-hint { margin-top: 6px; font-size: 12px; }
+  .teacher-actions-label { margin-bottom: 6px; font-size: 12px; }
+  .target-banner { margin-top: 8px; padding: 8px 10px; font-size: 12px; }
+  .options-grid { margin-top: 6px; }
+  .game-layout { gap: 12px; padding-bottom: 16px; }
+  .game-header { padding: 6px 0 10px; }
+  .game-header p { font-size: 14px; }
 }
 .answer-indicator {
   display: block;
@@ -1393,9 +1409,9 @@ a {
 }
 #puzzleStage:fullscreen .morse-code.morse-code-big,
 #puzzleStage:-webkit-full-screen .morse-code.morse-code-big {
-  font-size: clamp(160px, 24vw, 420px);
+  font-size: clamp(88px, 16vw, 200px);
   min-height: 0;
-  padding: 4px;
+  padding: 2px;
   background: rgba(255,255,255,0.06);
   border-color: rgba(255,255,255,0.18);
 }
@@ -1406,12 +1422,24 @@ a {
 }
 #puzzleStage:fullscreen .option-btn,
 #puzzleStage:-webkit-full-screen .option-btn {
-  min-height: 68px;
-  font-size: 28px;
+  min-height: 52px;
+  font-size: 24px;
 }
 #puzzleStage:fullscreen .options-grid,
 #puzzleStage:-webkit-full-screen .options-grid {
-  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: 6px;
+}
+@media (max-width: 700px) {
+  #puzzleStage:fullscreen .options-grid,
+  #puzzleStage:-webkit-full-screen .options-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  #puzzleStage:fullscreen .option-btn,
+  #puzzleStage:-webkit-full-screen .option-btn {
+    min-height: 44px;
+    font-size: 20px;
+  }
 }
 #puzzleStage:fullscreen .word-display,
 #puzzleStage:-webkit-full-screen .word-display {
@@ -1436,7 +1464,19 @@ a {
 }
 #puzzleStage:fullscreen .morse-hint,
 #puzzleStage:-webkit-full-screen .morse-hint {
-  margin-top: 6px;
+  margin-top: 4px;
+  font-size: 12px;
+}
+#puzzleStage:fullscreen .target-banner,
+#puzzleStage:-webkit-full-screen .target-banner {
+  margin-top: 8px;
+  padding: 8px 10px;
+  font-size: 12px;
+}
+#puzzleStage:fullscreen .teacher-actions-label,
+#puzzleStage:-webkit-full-screen .teacher-actions-label {
+  margin-bottom: 4px;
+  font-size: 12px;
 }
 </style>
 </head>
