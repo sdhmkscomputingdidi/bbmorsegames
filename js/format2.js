@@ -45,6 +45,8 @@
   const groupNameInput = document.getElementById('groupNameInput');
   const btnApplyGroup = document.getElementById('btnApplyGroup');
   const groupStatus = document.getElementById('groupStatus');
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  const gameStage = document.getElementById('gameStage');
 
   function shuffle(array) {
     const arr = array.slice();
@@ -173,6 +175,30 @@
     const isShown = answerWrap.classList.contains('show');
     if (isShown) hideAnswer();
     else { answerWrap.classList.add('show'); btnToggleAnswer.textContent = 'Hide Expected Morse Answer'; }
+  }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  async function toggleFullscreen() {
+    try {
+      const el = gameStage;
+      if (!el) return;
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch (e) { console.warn('Fullscreen failed:', e); }
+  }
+  function syncFullscreenButton() {
+    if (!gameStage || !btnFullscreen) return;
+    const active = getFullscreenElement() === gameStage;
+    btnFullscreen.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
   }
 
   function renderList() {
@@ -329,6 +355,9 @@
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnCorrect.addEventListener('click', markCorrect);
     btnPass.addEventListener('click', passWord);
+    if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     currentGroupName = getCurrentGroup();
     groupNameInput.value = currentGroupName;

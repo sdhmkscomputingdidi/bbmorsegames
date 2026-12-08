@@ -47,15 +47,17 @@
   const signalStatus = document.getElementById('signalStatus');
   const signalSubstatus = document.getElementById('signalSubstatus');
   const btnPlay = document.getElementById('btnPlay');
-  const btnStop = document.getElementById('btnStop');
-  const shapeSelect = document.getElementById('shapeSelect');
-  const speedSelect = document.getElementById('speedSelect');
-  const loopSelect = document.getElementById('loopSelect');
   const signalStage = document.getElementById('signalStage');
   const btnFullscreen = document.getElementById('btnFullscreen');
   const groupNameInput = document.getElementById('groupNameInput');
   const btnApplyGroup = document.getElementById('btnApplyGroup');
   const groupStatus = document.getElementById('groupStatus');
+  const btnStageToggleAnswer = document.getElementById('btnStageToggleAnswer');
+  const stageAnswerWrap = document.getElementById('stageAnswerWrap');
+  const stageAnswerWord = document.getElementById('stageAnswerWord');
+  const stageAnswerMorse = document.getElementById('stageAnswerMorse');
+  const btnStageCorrect = document.getElementById('btnStageCorrect');
+  const btnStagePass = document.getElementById('btnStagePass');
 
   function shuffle(arr) {
     const a = arr.slice();
@@ -159,10 +161,8 @@
   }
 
   function speeds() {
-    const v = speedSelect.value;
-    if (v === 'slow') return { dot: 700, dash: 1600, symbolGap: 450, letterGap: 1200 };
-    if (v === 'fast') return { dot: 250, dash: 700, symbolGap: 180, letterGap: 550 };
-    return { dot: 400, dash: 1000, symbolGap: 280, letterGap: 800 };
+    // Hardcoded to slow/easy
+    return { dot: 700, dash: 1600, symbolGap: 450, letterGap: 1200 };
   }
 
   function sleep(ms, runId) {
@@ -184,7 +184,7 @@
     setSignalVisual('off');
     signalPos.textContent = '';
     btnPlay.disabled = false;
-    btnStop.disabled = true;
+    btnPlay.textContent = 'Play Signal';
     if (message) {
       signalStatus.textContent = message;
       signalSubstatus.textContent = 'Press Play Signal to show the word again.';
@@ -196,18 +196,18 @@
 
   async function playSignal() {
     const current = getCurrentItem();
-    if (!current || isPlaying) return;
+    if (!current) return;
+    if (isPlaying) { stopSignal('Signal stopped'); return; }
     const runId = ++signalRunId;
     isPlaying = true;
-    btnPlay.disabled = true;
-    btnStop.disabled = false;
+    btnPlay.disabled = false;
+    btnPlay.textContent = 'Stop';
     setNote('', '');
 
     const word = current.word;
     const sp = speeds();
-    const loopVal = loopSelect.value;
-    const isForever = loopVal === 'forever';
-    const loops = isForever ? Infinity : Math.max(1, Math.min(5, parseInt(loopVal, 10) || 1));
+    const isForever = true;
+    const loops = Infinity;
 
     signalStatus.textContent = 'Signaling...';
     signalSubstatus.textContent = 'Watch the color flashes (Yellow = dot, Blue = dash).';
@@ -277,7 +277,7 @@
     signalPos.textContent = '';
     isPlaying = false;
     btnPlay.disabled = false;
-    btnStop.disabled = true;
+    btnPlay.textContent = 'Play Signal';
     signalStatus.textContent = (isForever ? 'Signal stopped' : (loops > 1 ? ('Signal complete (' + loops + ' loops)') : 'Signal complete'));
     signalSubstatus.textContent = 'Press Play Signal again if needed, then mark Correct or Pass.';
   }
@@ -285,11 +285,23 @@
   function hideAnswer() {
     answerWrap.style.display = 'none';
     btnToggleAnswer.textContent = 'Show Word & Morse Hint';
+    if (stageAnswerWrap) stageAnswerWrap.classList.remove('show');
+    if (btnStageToggleAnswer) btnStageToggleAnswer.textContent = 'Show Word & Morse Code';
   }
   function toggleAnswer() {
     const hidden = answerWrap.style.display === 'none';
     answerWrap.style.display = hidden ? 'block' : 'none';
     btnToggleAnswer.textContent = hidden ? 'Hide Word & Morse Hint' : 'Show Word & Morse Hint';
+  }
+  function toggleStageAnswer() {
+    const show = !stageAnswerWrap.classList.contains('show');
+    stageAnswerWrap.classList.toggle('show', show);
+    btnStageToggleAnswer.textContent = show ? 'Hide Word & Morse Code' : 'Show Word & Morse Code';
+  }
+
+  function syncStageButtons() {
+    if (btnStageCorrect) btnStageCorrect.disabled = btnCorrect.disabled;
+    if (btnStagePass) btnStagePass.disabled = btnPass.disabled;
   }
 
   function renderList() {
@@ -333,11 +345,15 @@
     if (total === 0) {
       wordDisplay.textContent = 'No words found';
       morseDisplay.innerHTML = '<span class="morse-letter">Add 4-letter words to data/format4.md</span>';
+      if (stageAnswerWord) stageAnswerWord.textContent = '----';
+      if (stageAnswerMorse) stageAnswerMorse.innerHTML = '';
       btnCorrect.disabled = true; btnPass.disabled = true;
       completeBanner.classList.remove('show');
     } else if (done) {
       wordDisplay.textContent = 'DONE!';
       morseDisplay.innerHTML = '<span class="morse-letter">-.. --- -. .</span>';
+      if (stageAnswerWord) stageAnswerWord.textContent = 'DONE';
+      if (stageAnswerMorse) stageAnswerMorse.innerHTML = wordToMorseHtml('DONE');
       btnCorrect.disabled = true; btnPass.disabled = true;
       btnPlay.disabled = true;
       completeBanner.classList.add('show');
@@ -346,11 +362,14 @@
     } else if (current) {
       wordDisplay.textContent = current.word;
       morseDisplay.innerHTML = wordToMorseHtml(current.word);
+      if (stageAnswerWord) stageAnswerWord.textContent = current.word;
+      if (stageAnswerMorse) stageAnswerMorse.innerHTML = wordToMorseHtml(current.word);
       btnCorrect.disabled = false; btnPass.disabled = false;
       btnPlay.disabled = false;
       completeBanner.classList.remove('show');
     }
     renderList();
+    syncStageButtons();
     saveState();
   }
 
@@ -474,22 +493,15 @@
   async function init() {
     btnToggleAnswer.addEventListener('click', toggleAnswer);
     btnPlay.addEventListener('click', playSignal);
-    btnStop.addEventListener('click', function(){ stopSignal('Signal stopped'); });
     btnCorrect.addEventListener('click', markCorrect);
     btnPass.addEventListener('click', passWord);
-    function applyShape() {
-      const v = shapeSelect.value;
-      signalShape.classList.remove('circle', 'rectangle');
-      if (v === 'rectangle' || v === 'square') {
-        signalShape.classList.add('rectangle');
-        signalShape.style.borderRadius = '28px';
-      } else {
-        signalShape.classList.add('circle');
-        signalShape.style.borderRadius = '50%';
-      }
-    }
-    shapeSelect.addEventListener('change', applyShape);
-    applyShape();
+    if (btnStageToggleAnswer) btnStageToggleAnswer.addEventListener('click', toggleStageAnswer);
+    if (btnStageCorrect) btnStageCorrect.addEventListener('click', markCorrect);
+    if (btnStagePass) btnStagePass.addEventListener('click', passWord);
+    // Fixed shape: square (rectangle)
+    signalShape.classList.remove('circle');
+    signalShape.classList.add('rectangle');
+    signalShape.style.borderRadius = '28px';
     btnFullscreen.addEventListener('click', toggleFullscreen);
     document.addEventListener('fullscreenchange', syncFullscreenButton);
     document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
