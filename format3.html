@@ -495,9 +495,9 @@ a {
   background: linear-gradient(180deg, #fbfdfb 0%, #f2f8f4 100%);
   border: 1px solid #d7e7dc;
   border-radius: 18px;
-  padding: 24px 18px;
+  padding: 12px 12px;
   text-align: center;
-  margin-bottom: 18px;
+  margin-bottom: 14px;
 }
 
 .word-label {
@@ -506,7 +506,7 @@ a {
   letter-spacing: 1px;
   text-transform: uppercase;
   color: var(--muted);
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .the-word {
@@ -520,13 +520,13 @@ a {
 }
 
 .morse-label {
-  margin-top: 20px;
+  margin-top: 10px;
   font-size: 13px;
   font-weight: 800;
   letter-spacing: 1.2px;
   text-transform: uppercase;
   color: #355a48;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .morse-code {
@@ -534,11 +534,11 @@ a {
   font-size: clamp(30px, 7vw, 48px);
   font-weight: 700;
   color: #1f4a37;
-  line-height: 1.6;
+  line-height: 1.2;
   word-break: break-word;
-  min-height: 1.6em;
+  min-height: 0;
   letter-spacing: 2px;
-  padding: 10px 6px;
+  padding: 4px 4px;
 }
 
 .morse-code .morse-letter {
@@ -557,7 +557,7 @@ a {
 }
 
 .morse-hint {
-  margin-top: 14px;
+  margin-top: 8px;
   font-size: 13px;
   color: #6a7a70;
 }
@@ -1166,12 +1166,13 @@ a {
   }
 
   .word-display {
-    padding: 20px 14px;
+    padding: 10px 10px;
   }
 
   .morse-code {
     font-size: clamp(26px, 8vw, 40px);
     letter-spacing: 1px;
+    padding: 2px 2px;
   }
 
   .morse-code .morse-letter {
@@ -1207,71 +1208,121 @@ a {
 /* Format 3 options */
 .options-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
   gap: 10px;
   margin-top: 10px;
 }
 .option-btn {
-  min-height: 52px;
+  min-height: 54px;
   border-radius: 12px;
-  border: 1px solid #cfdad3;
-  background: #fff;
-  color: #234437;
-  font-size: 20px;
-  font-weight: 800;
+  border: 2px solid #b8c9bf;
+  background: #ffffff;
+  color: #1f3f32;
+  font-size: 22px;
+  font-weight: 900;
   font-family: inherit;
   cursor: pointer;
   transition: transform 0.06s ease, background-color 0.15s ease;
+  box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+}
+@media (max-width: 420px) {
+  .options-grid { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); gap: 8px; }
+  .option-btn { min-height: 48px; font-size: 20px; }
 }
 .option-btn:hover { transform: translateY(-1px); background: #f6faf7; }
 .option-btn:active { transform: translateY(0); }
 .option-btn:disabled { cursor: not-allowed; opacity: 0.75; transform: none; }
+.option-btn.is-correct {
+  background: #d9f2e4;
+  border-color: #4f9e76;
+  color: #145238;
+  box-shadow: 0 0 0 3px rgba(47,122,87,0.16);
+}
+.option-btn.is-wrong {
+  background: #fbe3e1;
+  border-color: #d07b72;
+  color: #8a2f25;
+  position: relative;
+}
 .option-btn.is-wrong:disabled { opacity: 1; }
-.option-btn.is-correct { background: #dff3e8; border-color: #7fba9a; color: #1a5a3d; box-shadow: 0 0 0 2px rgba(47,122,87,0.12); }
-.option-btn.is-wrong { background: #fdeeed; border-color: #e3b8b1; color: #8a3f33; }
+.option-btn.is-wrong::after {
+  content: "✕";
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  font-size: 12px;
+  line-height: 1;
+  color: #b04a3f;
+  font-weight: 900;
+}
 .morse-code.morse-code-big {
-  font-size: clamp(72px, 18vw, 150px);
-  min-height: 150px;
-  padding: 22px 12px;
+  font-size: clamp(140px, 34vw, 360px);
+  min-height: 0;
+  padding: 4px;
   background: #f0f8f4;
   border: 2px solid #b9d6c7;
-  border-radius: 18px;
+  border-radius: 14px;
   box-shadow: inset 0 1px 0 rgba(255,255,255,0.8);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: fit-content;
+  max-width: 100%;
+  margin: 0 auto;
+  line-height: 1.05;
 }
 .morse-code.morse-code-big .morse-letter {
-  padding: 16px 28px;
-  min-width: 140px;
+  padding: 6px 14px;
+  min-width: 0;
+  margin: 0;
   background: #ffffff;
   border: 2px solid #9fc4ae;
   color: #163d2c;
   box-shadow: 0 4px 12px rgba(36, 67, 52, 0.08);
+  line-height: 1.1;
+}
+@media (max-width: 420px) {
+  .morse-code.morse-code-big { font-size: clamp(110px, 30vw, 260px); min-height: 0; padding: 3px; }
+  .morse-code.morse-code-big .morse-letter { min-width: 0; padding: 4px 10px; }
 }
 .answer-indicator {
-  display: none;
-  margin-top: 14px;
-  padding: 12px 16px;
+  display: block;
+  min-height: 52px;
+  margin-top: 8px;
+  padding: 10px 14px;
   border-radius: 12px;
   font-size: 22px;
   font-weight: 900;
   letter-spacing: 1px;
   text-align: center;
+  visibility: hidden;
+  opacity: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  color: transparent;
+  transition: opacity 0.08s ease;
 }
-.answer-indicator.show { display: block; }
+.answer-indicator.show { visibility: visible; opacity: 1; }
 .answer-indicator.correct {
+  visibility: visible;
+  opacity: 1;
   background: #e7f6ee;
   color: #1f6a45;
   border: 2px solid #9fceb6;
 }
 .answer-indicator.wrong {
+  visibility: visible;
+  opacity: 1;
   background: #fdeeed;
   color: #9a3f33;
   border: 2px solid #e7bdb6;
 }
 .puzzle-meta {
   display: flex;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-top: 12px;
+  margin-top: 8px;
+  justify-content: center;
 }
 .meta-chip {
   background: #f6f8f5;
@@ -1295,6 +1346,98 @@ a {
   
 .howto-toggle { margin-bottom: 0; }
 .instruction-box.is-collapsed { display: none; }
+
+/* Fullscreen for puzzle stage */
+#puzzleStage:fullscreen,
+#puzzleStage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 16px;
+  background: #17221d;
+  color: #eef5f1;
+  overflow: auto;
+}
+#puzzleStage:fullscreen .panel-head h2,
+#puzzleStage:-webkit-full-screen .panel-head h2,
+#puzzleStage:fullscreen .word-label,
+#puzzleStage:-webkit-full-screen .word-label,
+#puzzleStage:fullscreen .teacher-actions-label,
+#puzzleStage:-webkit-full-screen .teacher-actions-label,
+#puzzleStage:fullscreen .morse-hint,
+#puzzleStage:-webkit-full-screen .morse-hint,
+#puzzleStage:fullscreen .action-note,
+#puzzleStage:-webkit-full-screen .action-note {
+  color: #eef5f1;
+}
+#puzzleStage:fullscreen .progress-pill,
+#puzzleStage:-webkit-full-screen .progress-pill {
+  background: rgba(255,255,255,0.12);
+  color: #eef5f1;
+}
+#puzzleStage:fullscreen .meta-chip,
+#puzzleStage:-webkit-full-screen .meta-chip {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.18);
+  color: #eef5f1;
+}
+#puzzleStage:fullscreen .meta-chip strong,
+#puzzleStage:-webkit-full-screen .meta-chip strong { color: #ffffff; }
+#puzzleStage:fullscreen .target-banner,
+#puzzleStage:-webkit-full-screen .target-banner {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.15);
+  color: #eef5f1;
+}
+#puzzleStage:fullscreen .morse-code.morse-code-big,
+#puzzleStage:-webkit-full-screen .morse-code.morse-code-big {
+  font-size: clamp(160px, 24vw, 420px);
+  min-height: 0;
+  padding: 4px;
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.18);
+}
+#puzzleStage:fullscreen .morse-code.morse-code-big .morse-letter,
+#puzzleStage:-webkit-full-screen .morse-code.morse-code-big .morse-letter {
+  padding: 4px 14px;
+  min-width: 0;
+}
+#puzzleStage:fullscreen .option-btn,
+#puzzleStage:-webkit-full-screen .option-btn {
+  min-height: 68px;
+  font-size: 28px;
+}
+#puzzleStage:fullscreen .options-grid,
+#puzzleStage:-webkit-full-screen .options-grid {
+  grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
+}
+#puzzleStage:fullscreen .word-display,
+#puzzleStage:-webkit-full-screen .word-display {
+  padding: 8px 8px;
+  margin-bottom: 8px;
+}
+#puzzleStage:fullscreen .word-label,
+#puzzleStage:-webkit-full-screen .word-label {
+  margin-bottom: 2px;
+}
+#puzzleStage:fullscreen .answer-indicator,
+#puzzleStage:-webkit-full-screen .answer-indicator {
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 8px 10px;
+  font-size: 20px;
+}
+#puzzleStage:fullscreen .puzzle-meta,
+#puzzleStage:-webkit-full-screen .puzzle-meta {
+  margin-top: 6px;
+  gap: 6px;
+}
+#puzzleStage:fullscreen .morse-hint,
+#puzzleStage:-webkit-full-screen .morse-hint {
+  margin-top: 6px;
+}
 </style>
 </head>
 <body>
@@ -1336,10 +1479,13 @@ a {
     </section>
 
     <div class="container game-layout">
-      <section class="panel game-panel" aria-labelledby="game-panel-title">
+      <section class="panel game-panel" id="puzzleStage" aria-labelledby="game-panel-title">
         <div class="panel-head">
           <h2 id="game-panel-title">Current Morse puzzle</h2>
-          <div class="progress-pill" id="progressPill">0 / 10 solved</div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="progress-pill" id="progressPill">0 / 10 solved</div>
+            <button type="button" class="btn btn-secondary" id="btnFullscreen" aria-pressed="false" style="padding:8px 10px; min-height:36px; font-size:12px;">Fullscreen</button>
+          </div>
         </div>
 
         <div class="word-display" aria-live="polite">
@@ -1347,15 +1493,16 @@ a {
           <div class="morse-code morse-code-big" id="morseDisplay" aria-label="Morse code character"></div>
           <div id="answerIndicator" class="answer-indicator" aria-live="polite"></div>
           <div class="puzzle-meta">
+            <div class="meta-chip">Solved: <strong id="solvedCount">0</strong> / <strong id="solvedTarget">10</strong></div>
             <div class="meta-chip">Turn: <strong id="turnCount">1</strong></div>
             <div class="meta-chip">Points: <strong id="pointsCount">0</strong></div>
-            <div class="meta-chip">Target: <strong>10</strong></div>
           </div>
           <p class="morse-hint" id="morseHint">One chance only. If wrong, next person tries the same character.</p>
         </div>
 
         <div>
           <div class="teacher-actions-label">Choose the answer (letters &amp; numbers)</div>
+          <p class="morse-hint" style="margin:0 0 8px;">Tip: <span style="color:#8a2f25;font-weight:800;">Red / X</span> = already tried (wrong). White buttons = not yet tried.</p>
           <div class="options-grid" id="optionsGrid" aria-label="Answer options">
             <!-- Filled by JavaScript -->
           </div>
@@ -1445,6 +1592,8 @@ a {
   const scoreTotal = document.getElementById('scoreTotal');
   const pointsCount = document.getElementById('pointsCount');
   const turnCount = document.getElementById('turnCount');
+  const solvedCount = document.getElementById('solvedCount');
+  const solvedTarget = document.getElementById('solvedTarget');
   const progressPill = document.getElementById('progressPill');
   const historyList = document.getElementById('historyList');
   const completeBanner = document.getElementById('completeBanner');
@@ -1528,6 +1677,8 @@ a {
     scoreTotal.textContent = String(TARGET);
     pointsCount.textContent = String(points);
     turnCount.textContent = String(turn);
+    if (solvedCount) solvedCount.textContent = String(points);
+    if (solvedTarget) solvedTarget.textContent = String(TARGET);
     progressPill.textContent = points + ' / ' + TARGET + ' solved';
     saveState();
   }
@@ -1664,6 +1815,31 @@ a {
     nextPuzzle();
   }
 
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  async function toggleFullscreen() {
+    try {
+      const stage = document.getElementById('puzzleStage');
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      if (stage.requestFullscreen) await stage.requestFullscreen();
+      else if (stage.webkitRequestFullscreen) stage.webkitRequestFullscreen();
+    } catch (e) { console.warn('Fullscreen failed:', e); }
+  }
+  function syncFullscreenButton() {
+    const stage = document.getElementById('puzzleStage');
+    const btn = document.getElementById('btnFullscreen');
+    if (!btn || !stage) return;
+    const active = getFullscreenElement() === stage;
+    btn.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
   async function init() {
     scoreTotal.textContent = String(TARGET);
     pool = await loadChars();
@@ -1674,6 +1850,10 @@ a {
 
     renderOptions();
     btnRestart.addEventListener('click', function(){ restart(); });
+    const btnFullscreen = document.getElementById('btnFullscreen');
+    if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     const saved = loadState();
     if (saved && Array.isArray(saved.solved) && typeof saved.points === 'number') {
