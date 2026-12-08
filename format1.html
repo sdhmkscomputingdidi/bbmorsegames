@@ -1207,6 +1207,76 @@ a {
   
 .howto-toggle { margin-bottom: 0; }
 .instruction-box.is-collapsed { display: none; }
+
+
+/* Fullscreen for game stage */
+#gameStage:fullscreen,
+#gameStage:-webkit-full-screen {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  border-radius: 0;
+  margin: 0;
+  padding: 16px;
+  background: #17221d;
+  color: #eef5f1;
+  overflow: auto;
+}
+#gameStage:fullscreen .panel-head h2,
+#gameStage:-webkit-full-screen .panel-head h2,
+#gameStage:fullscreen .word-label,
+#gameStage:-webkit-full-screen .word-label,
+#gameStage:fullscreen .morse-label,
+#gameStage:-webkit-full-screen .morse-label,
+#gameStage:fullscreen .morse-hint,
+#gameStage:-webkit-full-screen .morse-hint,
+#gameStage:fullscreen .teacher-actions-label,
+#gameStage:-webkit-full-screen .teacher-actions-label,
+#gameStage:fullscreen .action-note,
+#gameStage:-webkit-full-screen .action-note,
+#gameStage:fullscreen .score-box .score-label,
+#gameStage:-webkit-full-screen .score-box .score-label {
+  color: #eef5f1;
+}
+#gameStage:fullscreen .progress-pill,
+#gameStage:-webkit-full-screen .progress-pill {
+  background: rgba(255,255,255,0.12);
+  color: #eef5f1;
+}
+#gameStage:fullscreen .word-display,
+#gameStage:-webkit-full-screen .word-display {
+  background: rgba(255,255,255,0.06);
+  border-color: rgba(255,255,255,0.18);
+}
+#gameStage:fullscreen .the-word,
+#gameStage:-webkit-full-screen .the-word {
+  color: #ffffff;
+}
+#gameStage:fullscreen .morse-code,
+#gameStage:-webkit-full-screen .morse-code {
+  color: #f3fbf7;
+}
+#gameStage:fullscreen .morse-code .morse-letter,
+#gameStage:-webkit-full-screen .morse-code .morse-letter {
+  background: rgba(255,255,255,0.1);
+  border-color: rgba(255,255,255,0.18);
+  color: #ffffff;
+}
+#gameStage:fullscreen .btn-secondary,
+#gameStage:-webkit-full-screen .btn-secondary {
+  background: rgba(255,255,255,0.1);
+  color: #eef5f1;
+  border-color: rgba(255,255,255,0.22);
+}
+#gameStage:fullscreen .complete-banner,
+#gameStage:-webkit-full-screen .complete-banner {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(255,255,255,0.18);
+}
+#gameStage:fullscreen .complete-banner h3,
+#gameStage:-webkit-full-screen .complete-banner h3,
+#gameStage:fullscreen .complete-banner p,
+#gameStage:-webkit-full-screen .complete-banner p { color: #eef5f1; }
 </style>
 </head>
 <body>
@@ -1247,10 +1317,13 @@ a {
 
     <div class="container game-layout">
       <!-- Main game panel -->
-      <section class="panel game-panel" aria-labelledby="game-panel-title">
+      <section class="panel game-panel" id="gameStage" aria-labelledby="game-panel-title">
         <div class="panel-head">
           <h2 id="game-panel-title">Current word</h2>
-          <div class="progress-pill" id="progressPill">Word 0 of 0</div>
+          <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+            <div class="progress-pill" id="progressPill">Word 0 of 0</div>
+            <button type="button" class="btn btn-secondary" id="btnFullscreen" aria-pressed="false" style="padding:8px 10px; min-height:36px; font-size:12px;">Fullscreen</button>
+          </div>
         </div>
 
         <div style="margin-bottom:14px; padding:12px 14px; background:#f7faf8; border:1px solid #dbe8e1; border-radius:12px;">
@@ -1268,13 +1341,19 @@ a {
           <div class="word-label">Word to signal</div>
           <p class="the-word" id="wordDisplay">Loading...</p>
 
-          <div class="morse-label">Morse code</div>
-          <div class="morse-code" id="morseDisplay" aria-label="Morse code for the current word"></div>
-          <p class="morse-hint" id="morseHint">Each letter is separated by a space. Use this as the teacher/signalers reference.</p>
+          <div id="morseAnswerWrap">
+            <div class="morse-label">Morse code</div>
+            <div class="morse-code" id="morseDisplay" aria-label="Morse code for the current word"></div>
+            <p class="morse-hint" id="morseHint">Each letter is separated by a space. Use this as the teacher/signalers reference.</p>
+          </div>
         </div>
 
         <div class="teacher-actions">
           <div class="teacher-actions-label">Teacher check</div>
+          <div class="action-row" style="margin-bottom:10px;">
+            <button type="button" class="btn btn-secondary" id="btnToggleMorse">Show/Hide Morse Answer</button>
+            <div></div>
+          </div>
           <div class="action-row">
             <button type="button" class="btn btn-correct" id="btnCorrect">
               <span aria-hidden="true">&#10003;</span> Correct
@@ -1443,6 +1522,10 @@ a {
   const groupNameInput = document.getElementById('groupNameInput');
   const btnApplyGroup = document.getElementById('btnApplyGroup');
   const groupStatus = document.getElementById('groupStatus');
+  const btnFullscreen = document.getElementById('btnFullscreen');
+  const gameStage = document.getElementById('gameStage');
+  const btnToggleMorse = document.getElementById('btnToggleMorse');
+  const morseAnswerWrap = document.getElementById('morseAnswerWrap');
 
   // ---------------------------
   // Utilities
@@ -1851,6 +1934,37 @@ a {
     }
   }
 
+  function toggleMorseAnswer() {
+    if (!morseAnswerWrap) return;
+    const hidden = morseAnswerWrap.style.display === 'none';
+    morseAnswerWrap.style.display = hidden ? '' : 'none';
+    if (btnToggleMorse) btnToggleMorse.textContent = hidden ? 'Hide Morse Answer' : 'Show Morse Answer';
+  }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+  async function toggleFullscreen() {
+    try {
+      const el = gameStage;
+      if (!el) return;
+      const current = getFullscreenElement();
+      if (current) {
+        if (document.exitFullscreen) await document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        return;
+      }
+      if (el.requestFullscreen) await el.requestFullscreen();
+      else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+    } catch (e) { console.warn('Fullscreen failed:', e); }
+  }
+  function syncFullscreenButton() {
+    if (!gameStage || !btnFullscreen) return;
+    const active = getFullscreenElement() === gameStage;
+    btnFullscreen.textContent = active ? 'Exit Fullscreen' : 'Fullscreen';
+    btnFullscreen.setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+
   // ---------------------------
   // Init
   // ---------------------------
@@ -1874,6 +1988,10 @@ a {
     // Wire up buttons
     btnCorrect.addEventListener('click', markCorrect);
     btnPass.addEventListener('click', passWord);
+    if (btnToggleMorse) btnToggleMorse.addEventListener('click', toggleMorseAnswer);
+    if (btnFullscreen) btnFullscreen.addEventListener('click', toggleFullscreen);
+    document.addEventListener('fullscreenchange', syncFullscreenButton);
+    document.addEventListener('webkitfullscreenchange', syncFullscreenButton);
 
     currentGroupName = getCurrentGroup();
     groupNameInput.value = currentGroupName;
