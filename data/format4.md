@@ -1,9 +1,55 @@
-# Format 4 - Decoding (2 Colors) Word List
+# Format 4 - Color Signal Decoding Word List (Boys' Brigade)
 
 <!-- 4-letter words only (A-Z). One word per line. -->
+<!-- Related to Boys' Brigade where possible. Pool is large so each group gets a different set. -->
 
 - CAMP
-- FIRE
-- ROPE
-- TENT
 - FLAG
+- DUTY
+- OBEY
+- HOPE
+- SURE
+- TEAM
+- BOYS
+- BELT
+- BLUE
+- HELP
+- LOVE
+- PRAY
+- HYMN
+- RANK
+- SIGN
+- LINE
+- DRUM
+- STEP
+- READ
+- SING
+- TENT
+- ROPE
+- FIRE
+- STAR
+- GOLD
+- LORD
+- KING
+- GOOD
+- KIND
+- BOLD
+- TRUE
+- FAST
+- NEAT
+- EARN
+- WORK
+- CARE
+- GIVE
+- GROW
+- LEAD
+- RULE
+- VEST
+- PACK
+- HIKE
+- BELL
+- GOAL
+- RACE
+- CREW
+- SAFE
+- BEST

@@ -1,9 +1,55 @@
-# Format 2 - Encoding Challenge Words
+# Format 2 - Encoding Challenge Word List (Boys' Brigade)
 
-<!-- One word per line. Edit this list to change the game words. -->
+<!-- 4-5 letter words only. One word per line. -->
+<!-- Related to Boys' Brigade where possible. Pool is large so each group gets a different set. -->
 
-- SIGNAL
-- COMPASS
-- UNIFORM
-- RESCUE
-- PATROL
+- KNOTS
+- BRASS
+- CHIEF
+- CARE
+- CODE
+- COLOR
+- CROSS
+- CROWN
+- DRESS
+- FIELD
+- GLORY
+- GREAT
+- JUST
+- JESUS
+- KIND
+- LEAD
+- LOYAL
+- MUSIC
+- NORTH
+- ORDER
+- PIPER
+- PLAID
+- PRIDE
+- QUICK
+- RIFLE
+- RIGHT
+- RULES
+- SALVO
+- SCOUT
+- SHINE
+- SMART
+- SOUTH
+- STAFF
+- STAND
+- STEAD
+- SOUND
+- SWORD
+- TENT
+- TROOP
+- UNITY
+- VALUE
+- WATCH
+- WATER
+- WHIST
+- WHITE
+- YOUNG
+- ZEST
+- BUGLE
+- HIKER
+- ROUND
